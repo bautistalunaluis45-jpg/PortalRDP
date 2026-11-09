@@ -40,7 +40,7 @@ internal sealed class TrayAppContext : ApplicationContext
         _icono = new NotifyIcon
         {
             Icon = SystemIcons.Application,
-            Text = "Portal RDP — Agente",
+            Text = "Vantage — Agente",
             Visible = true,
             ContextMenuStrip = menu
         };
@@ -62,19 +62,19 @@ internal sealed class TrayAppContext : ApplicationContext
             if (resp != null)
             {
                 _itemEstado.Text = $"Conectado · {sesiones.Count} sesión(es) · {hora}";
-                _icono.Text = Recortar($"Portal RDP — Sincronizado {hora}");
+                _icono.Text = Recortar($"Vantage — Sincronizado {hora}");
                 await EjecutarOrdenesAsync(resp.Ordenes);
             }
             else
             {
                 _itemEstado.Text = $"El portal rechazó el latido · {hora}";
-                _icono.Text = Recortar("Portal RDP — Latido rechazado (revisa el token)");
+                _icono.Text = Recortar("Vantage — Latido rechazado (revisa el token)");
             }
         }
         catch (Exception ex)
         {
             _itemEstado.Text = $"Sin conexión con el portal · {DateTime.Now:HH:mm:ss}";
-            _icono.Text = Recortar("Portal RDP — Sin conexión con el portal");
+            _icono.Text = Recortar("Vantage — Sin conexión con el portal");
             _ = ex; // detalle no se muestra para no saturar
         }
     }
@@ -89,7 +89,7 @@ internal sealed class TrayAppContext : ApplicationContext
         {
             ResultadoOrden r = OrdenesEjecutor.Ejecutar(orden);
             await _cliente.EnviarResultadoOrdenAsync(orden.Id, r.Ok, r.Detalle, _cts.Token);
-            _icono.ShowBalloonTip(3000, "Portal RDP",
+            _icono.ShowBalloonTip(3000, "Vantage",
                 r.Ok ? "Orden ejecutada: " + r.Detalle : "Orden fallida: " + r.Detalle,
                 r.Ok ? ToolTipIcon.Info : ToolTipIcon.Warning);
         }

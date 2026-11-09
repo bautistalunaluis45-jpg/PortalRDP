@@ -10,7 +10,7 @@ internal sealed class ConfigForm : Form
     public ConfigForm(Configuracion cfg)
     {
         _cfg = cfg;
-        Text = "Configurar agente — Portal RDP";
+        Text = "Configurar agente — Vantage";
         FormBorderStyle = FormBorderStyle.FixedDialog;
         StartPosition = FormStartPosition.CenterScreen;
         MaximizeBox = false;

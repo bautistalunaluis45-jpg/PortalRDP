@@ -13,7 +13,7 @@ namespace PulseDeskHelper;
 /// </summary>
 internal static class ActualizadorHelper
 {
-    public const string VersionActual = "1.2.0";
+    public const string VersionActual = "1.3.0";
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 

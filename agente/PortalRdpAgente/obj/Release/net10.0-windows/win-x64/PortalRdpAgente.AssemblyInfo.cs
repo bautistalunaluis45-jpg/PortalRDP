@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("PortalRdpAgente")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+c163a1fee9e423608a5c56adf1d02b4068f73db0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+217a796cee3866e775a7a074610dafc5c29d3ef8")]
 [assembly: System.Reflection.AssemblyProductAttribute("PortalRdpAgente")]
 [assembly: System.Reflection.AssemblyTitleAttribute("PortalRdpAgente")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

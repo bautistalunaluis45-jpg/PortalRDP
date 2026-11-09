@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta content="width=device-width, initial-scale=1.0" name="viewport">
-<title th:text="${titulo} + ' — Portal RDP'">Admin — Portal RDP</title>
+<title th:text="${titulo} + ' — Vantage Platform'">Admin — Vantage Platform</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
 <style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}}::-webkit-scrollbar{display:none;}</style>
@@ -16,20 +16,21 @@
 <!-- Sidebar admin -->
 <aside class="fixed left-0 top-0 h-screen w-64 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between">
   <div class="flex flex-col">
-    <div class="h-16 px-space-lg flex items-center justify-between gap-space-sm">
-      <div class="flex items-center gap-space-sm">
-        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
-          <span class="material-symbols-outlined text-on-primary text-[20px]">hub</span>
-        </div>
-        <span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">PulseDesk</span>
+    <div class="h-16 px-space-lg flex items-center gap-space-sm border-b border-outline-variant/20">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-primary-container flex items-center justify-center shadow-md shadow-primary/25 ring-1 ring-white/20 shrink-0">
+        <span class="material-symbols-outlined text-on-primary text-[20px]">hub</span>
       </div>
-      <span class="px-space-sm py-0.5 bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm rounded-DEFAULT uppercase tracking-wider font-semibold"
+      <div class="flex flex-col leading-none">
+        <span class="text-[15px] font-bold text-on-surface tracking-tight">Vantage</span>
+        <span class="text-[9.5px] uppercase tracking-[0.2em] text-on-surface-variant font-semibold mt-0.5">Platform</span>
+      </div>
+      <span class="ml-auto px-2 py-0.5 bg-primary-fixed text-on-primary-fixed-variant text-[10px] rounded-DEFAULT uppercase tracking-wider font-semibold"
             th:text="${usuario == null ? 'PORTAL' : (usuario.rol.name() == 'ADMIN' ? 'ADMIN' : (usuario.rol.name() == 'MANAGER' ? 'MANAGER' : 'PORTAL'))}">ADMIN</span>
     </div>
 
     <!-- Menú ADMIN -->
     <nav th:if="${usuario != null and usuario.rol.name() == 'ADMIN'}" class="flex flex-col gap-1 px-space-md mt-space-sm"
-         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-primary-container text-on-primary font-semibold shadow-sm',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'">
+         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold shadow-md shadow-primary/20',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'">
       <a th:classappend="${activo == 'resumen'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/resumen}">
         <span class="material-symbols-outlined text-[20px]">insights</span><span class="font-body-md">Resumen</span>
       </a>
@@ -57,7 +58,7 @@
     </nav>
     <!-- Menú MANAGER (ve todas las computadoras de todos los departamentos) -->
     <nav th:if="${usuario != null and usuario.rol.name() == 'MANAGER'}" class="flex flex-col gap-1 px-space-md mt-space-sm"
-         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-primary-container text-on-primary font-semibold shadow-sm',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'">
+         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold shadow-md shadow-primary/20',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'">
       <a th:classappend="${activo == 'resumen'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/resumen}">
         <span class="material-symbols-outlined text-[20px]">insights</span><span class="font-body-md">Resumen</span>
       </a>
@@ -73,7 +74,7 @@
     </nav>
     <!-- Menú EMPLEADO -->
     <nav th:if="${usuario == null or usuario.rol.name() == 'EMPLEADO'}" class="flex flex-col gap-1 px-space-md mt-space-sm"
-         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-primary-container text-on-primary font-semibold shadow-sm',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'">
+         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold shadow-md shadow-primary/20',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'">
       <a th:classappend="${activo == 'mis-computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/mis-computadoras}">
         <span class="material-symbols-outlined text-[20px]">desktop_windows</span><span class="font-body-md">Mis computadoras</span>
       </a>

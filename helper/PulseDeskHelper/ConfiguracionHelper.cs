@@ -51,7 +51,7 @@ internal sealed class ConfiguracionHelper
     public static void RegistrarProtocolo(string esquema, string rutaExe)
     {
         using var clave = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{esquema}");
-        clave.SetValue("", "URL:PulseDesk Protocol");
+        clave.SetValue("", "URL:Vantage Protocol");
         clave.SetValue("URL Protocol", "");
         using var cmd = Registry.CurrentUser.CreateSubKey($@"Software\Classes\{esquema}\shell\open\command");
         cmd.SetValue("", $"\"{rutaExe}\" \"%1\"");

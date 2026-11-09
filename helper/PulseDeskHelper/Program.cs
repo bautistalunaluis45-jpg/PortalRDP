@@ -32,10 +32,10 @@ internal static class Program
             return;
         }
         MessageBox.Show(
-            "PulseDesk quedó instalado para tu usuario.\n\nPortal: " + cfg.PortalUrl +
+            "Vantage quedó instalado para tu usuario.\n\nPortal: " + cfg.PortalUrl +
             "\nVersión: " + ActualizadorHelper.VersionActual +
             "\n\nAhora, desde el portal, pulsa Conectar o Shadow y se abrirá la sesión.",
-            "PulseDesk (helper)", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            "Vantage (helper)", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
         // Al instalar, aprovecha para dejar la última versión lista (si hay una más nueva).
         ActualizadorHelper.ActualizarSiHayNueva(cfg.PortalUrl);
@@ -49,7 +49,7 @@ internal static class Program
         }
         string? url = PedirTexto(
             "Dirección del portal (ej.: https://serverhcpi.tailb40f15.ts.net):",
-            "Configurar PulseDesk");
+            "Configurar Vantage");
         if (string.IsNullOrWhiteSpace(url))
         {
             return false;
@@ -77,7 +77,7 @@ internal static class Program
         catch (Exception ex)
         {
             MessageBox.Show("No se pudo iniciar la sesión:\n\n" + ex.Message,
-                "PulseDesk (helper)", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                "Vantage (helper)", MessageBoxButtons.OK, MessageBoxIcon.Warning);
         }
     }
 

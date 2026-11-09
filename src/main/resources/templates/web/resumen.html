@@ -56,7 +56,7 @@
             <div class="flex flex-col min-w-0">
               <span class="font-body-md text-body-md font-semibold text-on-surface truncate" th:text="${s.usuario()}">usuario</span>
               <span class="font-label-sm text-label-sm text-on-surface-variant truncate"
-                    th:text="|${s.computadora()} · ${s.departamento()} · ${s.desdeTexto()}|">PC · depto · hace</span>
+                    th:text="|${s.computadora()} · ${s.departamento()}|">PC · depto</span>
             </div>
           </div>
           <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label-sm text-label-sm font-semibold shrink-0"
@@ -118,9 +118,6 @@
     </div>
   </div>
 
-  <p class="font-label-sm text-label-sm text-on-surface-variant">
-    La inactividad (idle) la reporta el agente de cada PC y la atribución es por cuenta de Windows; umbral de idle configurable. Es información en vivo, sin histórico.
-  </p>
 </div>
 </body>
 </html>
