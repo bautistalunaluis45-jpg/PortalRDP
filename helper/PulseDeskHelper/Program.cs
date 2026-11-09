@@ -48,7 +48,7 @@ internal static class Program
             return true;
         }
         string? url = PedirTexto(
-            "Dirección del portal (ej.: https://serverhcpi.tailb40f15.ts.net):",
+            "Dirección del portal (ej.: https://vantage.healthcarepi.com):",
             "Configurar Vantage");
         if (string.IsNullOrWhiteSpace(url))
         {
