@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Asistencia', 'asistencia', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-5xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Encabezado de la pantalla -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">punch_clock</span><span>Control de asistencia</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Asistencia</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Registra tu entrada y salida de la jornada.</p>
+  </div>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Tarjeta principal de fichaje -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col md:flex-row md:items-center justify-between gap-space-xl">
+    <div class="flex items-center gap-gutter">
+      <div class="w-16 h-16 rounded-full flex items-center justify-center shrink-0"
+           th:classappend="${vista.fichado()} ? 'bg-tertiary-container text-on-tertiary' : 'bg-surface-container text-on-surface-variant'">
+        <span class="material-symbols-outlined text-[32px]" th:text="${vista.fichado()} ? 'work_history' : 'bedtime'">work</span>
+      </div>
+      <div class="flex flex-col gap-space-xs">
+        <span class="font-headline-sm text-headline-sm text-on-surface"
+              th:text="${vista.fichado()} ? 'Jornada en curso' : 'Sin jornada activa'">Estado</span>
+        <span th:if="${vista.fichado()}" class="font-body-md text-on-surface-variant">
+          Entraste a las <span class="font-semibold text-on-surface" th:text="${vista.horaEntradaTexto()}">09:00</span>
+        </span>
+        <span th:unless="${vista.fichado()}" class="font-body-md text-on-surface-variant">Pulsa «Fichar entrada» para comenzar.</span>
+        <span class="font-label-md text-label-md text-on-surface-variant mt-space-xs">
+          Total trabajado hoy: <span class="font-semibold text-on-surface" th:text="${vista.totalHoyTexto()}">0.00 h</span>
+        </span>
+      </div>
+    </div>
+
+    <div class="shrink-0">
+      <form th:if="${vista.fichado()}" th:action="@{/web/asistencia/salir}" method="post">
+        <button type="submit"
+                class="flex items-center gap-space-sm px-margin-md py-space-md rounded-full bg-error text-on-error font-semibold shadow-sm hover:brightness-110 transition">
+          <span class="material-symbols-outlined">logout</span>
+          Fichar salida
+        </button>
+      </form>
+      <form th:unless="${vista.fichado()}" th:action="@{/web/asistencia/entrar}" method="post">
+        <button type="submit"
+                class="flex items-center gap-space-sm px-margin-md py-space-md rounded-full bg-tertiary text-on-tertiary font-semibold shadow-sm hover:brightness-110 transition">
+          <span class="material-symbols-outlined">login</span>
+          Fichar entrada
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Jornadas de hoy -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-primary text-xl">today</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Hoy</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(vista.hoy())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Aún no has fichado hoy.
+    </p>
+    <div th:unless="${#lists.isEmpty(vista.hoy())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="r : ${vista.hoy()}" class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0">
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex flex-col leading-tight w-16">
+            <span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">In</span>
+            <span class="font-body-md font-semibold text-tertiary" th:text="${r.entradaTexto()}">09:00</span>
+          </div>
+          <div class="flex flex-col leading-tight w-16">
+            <span class="font-label-sm text-label-sm text-error uppercase tracking-wide">Out</span>
+            <span class="font-body-md font-semibold text-error" th:text="${r.salidaTexto()}">—</span>
+          </div>
+          <span th:if="${r.abierto()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">En curso</span>
+        </div>
+        <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${r.duracionTexto()}">0.00 h</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Historial por periodo (dos semanas) -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">history</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Historial de horas</h2>
+    </div>
+
+    <!-- Navegación de periodo -->
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm px-space-lg py-space-md flex items-center justify-between gap-space-md">
+      <div class="flex items-center gap-space-md">
+        <a th:href="@{/web/asistencia(periodo=${timesheet.anteriorIso()})}" title="Periodo anterior"
+           class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+          <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+        </a>
+        <div class="flex flex-col">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Periodo (2 semanas)</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${timesheet.periodoTexto()}">periodo</span>
+        </div>
+        <a th:href="@{/web/asistencia(periodo=${timesheet.siguienteIso()})}" title="Periodo siguiente"
+           class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+          <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+        </a>
+      </div>
+      <div class="flex items-start gap-gutter-lg">
+        <div class="flex flex-col items-end">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${timesheet.totalTexto()}">0.00 h</span>
+        </div>
+        <div th:if="${timesheet.generadoTexto() != null}" class="flex flex-col items-end">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase"
+                th:text="${timesheet.periodoCerrado()} ? 'Generado' : 'Generado hasta ahora'">Generado</span>
+          <span class="font-headline-sm text-headline-sm text-tertiary font-semibold" th:text="${timesheet.generadoTexto()}">$0.00</span>
+          <span class="text-[10px] text-on-surface-variant mt-0.5"
+                th:text="${timesheet.periodoCerrado()} ? 'bruto · antes de impuestos' : 'estimado · antes de impuestos'">estimado · antes de impuestos</span>
+        </div>
+      </div>
+    </div>
+
+    <p th:if="${#lists.isEmpty(timesheet.dias())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Sin jornadas fichadas en este periodo.
+    </p>
+    <!-- Un bloque por día, con subtotal del día y sus jornadas agrupadas -->
+    <div th:each="d : ${timesheet.dias()}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-space-lg py-space-md bg-surface-container-high">
+        <div class="flex items-baseline gap-space-sm">
+          <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${d.diaSemana()}">Lunes</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${d.fechaTexto()}">01/01/2026</span>
+        </div>
+        <div class="flex items-center gap-space-xs">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total del día</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${d.totalTexto()}">0.00 h</span>
+        </div>
+      </div>
+      <div th:each="p : ${d.punches()}" class="flex items-center justify-between px-space-lg py-space-sm border-b border-outline-variant last:border-0">
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex flex-col leading-tight w-16">
+            <span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">In</span>
+            <span class="font-body-md font-semibold text-tertiary" th:text="${p.entradaTexto()}">09:00</span>
+          </div>
+          <div class="flex flex-col leading-tight w-16">
+            <span class="font-label-sm text-label-sm text-error uppercase tracking-wide">Out</span>
+            <span class="font-body-md font-semibold text-error" th:text="${p.salidaTexto()}">—</span>
+          </div>
+          <span th:if="${p.abierto()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">En curso</span>
+        </div>
+        <span class="font-body-md text-on-surface font-semibold" th:text="${p.horasTexto()}">0.00 h</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

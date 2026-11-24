@@ -45,6 +45,14 @@ public class Usuario {
     @Column(nullable = false)
     private boolean activo = true;
 
+    /**
+     * IP de Tailscale fija del dispositivo del empleado. Si una sesión RDP entra con esta IP de
+     * origen, el back la atribuye a este usuario aunque no se haya lanzado desde el portal (V20).
+     * Nula = sin asignar. Única entre usuarios cuando no es nula.
+     */
+    @Column(name = "ip_tailscale", length = 64)
+    private String ipTailscale;
+
     protected Usuario() {
         // requerido por JPA
     }
@@ -107,5 +115,13 @@ public class Usuario {
 
     public void setActivo(boolean activo) {
         this.activo = activo;
+    }
+
+    public String getIpTailscale() {
+        return ipTailscale;
+    }
+
+    public void setIpTailscale(String ipTailscale) {
+        this.ipTailscale = ipTailscale;
     }
 }

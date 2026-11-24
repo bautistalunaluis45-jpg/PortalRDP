@@ -33,6 +33,7 @@ import com.agentesocial.portalrdp.repositorio.ComputadoraRepository;
 import com.agentesocial.portalrdp.repositorio.LanzamientoRepository;
 import com.agentesocial.portalrdp.repositorio.OrdenAgenteRepository;
 import com.agentesocial.portalrdp.repositorio.SesionRdpRepository;
+import com.agentesocial.portalrdp.repositorio.UsuarioRepository;
 
 /**
  * Procesa el latido del agente de una PC: autentica por token por PC (hash),
@@ -45,6 +46,7 @@ public class AgenteService {
     private final SesionRdpRepository sesionRepository;
     private final OrdenAgenteRepository ordenRepository;
     private final LanzamientoRepository lanzamientoRepository;
+    private final UsuarioRepository usuarioRepository;
     private final AuditoriaService auditoriaService;
     private final Clock reloj;
 
@@ -52,12 +54,14 @@ public class AgenteService {
                          SesionRdpRepository sesionRepository,
                          OrdenAgenteRepository ordenRepository,
                          LanzamientoRepository lanzamientoRepository,
+                         UsuarioRepository usuarioRepository,
                          AuditoriaService auditoriaService,
                          Clock reloj) {
         this.computadoraRepository = computadoraRepository;
         this.sesionRepository = sesionRepository;
         this.ordenRepository = ordenRepository;
         this.lanzamientoRepository = lanzamientoRepository;
+        this.usuarioRepository = usuarioRepository;
         this.auditoriaService = auditoriaService;
         this.reloj = reloj;
     }
@@ -95,17 +99,17 @@ public class AgenteService {
             sesion.setIpOrigen(dto.ipOrigen());
             sesion.setIdleSegundos(dto.idleSegundos() == null ? 0 : Math.max(0, dto.idleSegundos()));
 
-            // Atribución (docs 8): si la sesión aún no tiene usuario del portal, se busca el
-            // lanzamiento CONECTAR canjeado de esta PC cuya IP de helper coincide con la IP de
-            // origen que reporta el agente. Así la PC muestra QUIÉN del portal está conectado.
-            if (sesion.getUsuarioAtribuidoId() == null && StringUtils.hasText(dto.ipOrigen())) {
-                var lanzamiento = lanzamientoRepository
-                        .findFirstByComputadora_IdAndTipoAndEstadoAndIpHelperOrderByCanjeadoEnDesc(
-                                computadora.getId(), TipoLanzamiento.CONECTAR,
-                                EstadoLanzamiento.CANJEADO, dto.ipOrigen());
-                if (lanzamiento.isPresent()) {
-                    sesion.setUsuarioAtribuidoId(lanzamiento.get().getUsuario().getId());
-                }
+            // Atribución (docs 8): la sesión muestra QUIÉN del portal está conectado AHORA. Se
+            // SIGUE la IP de origen en vivo en cada latido, no se fija una sola vez: en PCs con
+            // cuenta de Windows compartida la misma sesión (id_sesion_windows) persiste entre
+            // desconexión/reconexión de personas distintas, así que congelar el primer usuario la
+            // dejaría atribuida para siempre a quien entró primero. Se resuelve el ip_origen actual
+            // a un usuario (1º lanzamiento CONECTAR canjeado con ese ip_helper; 2º IP de Tailscale
+            // fija, V20) y se actualiza aunque ya tuviera valor. Si no resuelve a nadie (o la
+            // sesión desconectada no reporta IP), se CONSERVA la atribución previa (no se borra).
+            Long atribuido = resolverUsuarioPorIp(computadora.getId(), dto.ipOrigen());
+            if (atribuido != null && !atribuido.equals(sesion.getUsuarioAtribuidoId())) {
+                sesion.setUsuarioAtribuidoId(atribuido);
             }
             sesionRepository.save(sesion);
         }
@@ -131,6 +135,27 @@ public class AgenteService {
         }
 
         return new LatidoResponse(true, reportadasIds.size(), ordenes);
+    }
+
+    /**
+     * Resuelve la IP de origen reportada por el agente al usuario del portal que está conectado
+     * desde ella, o null si no se puede determinar. Prioridad: (1) lanzamiento CONECTAR canjeado
+     * de esta PC cuyo ip_helper coincide (señal explícita y más fuerte); (2) IP de Tailscale fija
+     * asignada a un empleado activo (V20). Null si la IP viene vacía o no casa con nada.
+     */
+    private Long resolverUsuarioPorIp(Long computadoraId, String ipOrigen) {
+        if (!StringUtils.hasText(ipOrigen)) {
+            return null;
+        }
+        var lanzamiento = lanzamientoRepository
+                .findFirstByComputadora_IdAndTipoAndEstadoAndIpHelperOrderByCanjeadoEnDesc(
+                        computadoraId, TipoLanzamiento.CONECTAR, EstadoLanzamiento.CANJEADO, ipOrigen);
+        if (lanzamiento.isPresent()) {
+            return lanzamiento.get().getUsuario().getId();
+        }
+        return usuarioRepository.findByIpTailscaleAndActivoTrue(ipOrigen)
+                .map(u -> u.getId())
+                .orElse(null);
     }
 
     /** Acuse del agente tras ejecutar una orden. Autentica por el token por PC. */

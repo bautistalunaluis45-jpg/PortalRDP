@@ -109,10 +109,12 @@ public class ComputadorasController {
     }
 
     @GetMapping("/{id}")
-    public String detalle(@PathVariable Long id, Model model, RedirectAttributes flash) {
+    public String detalle(@PathVariable Long id, Model model, RedirectAttributes flash, HttpServletRequest http) {
         try {
             model.addAttribute("c", computadoraService.obtener(id));
             model.addAttribute("departamentos", departamentoService.listar());
+            // URL base del portal, para el comando de instalación del agente (servicio).
+            model.addAttribute("portalUrl", http.getScheme() + "://" + http.getServerName());
             return "web/admin/computadora-detalle";
         } catch (ReglaNegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());

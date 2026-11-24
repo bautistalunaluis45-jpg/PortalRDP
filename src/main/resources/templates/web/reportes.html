@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Reportes', 'reportes', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-4xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">description</span><span>Reporte diario</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Reporte de hoy</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant" th:text="${vista.fechaHoyTexto()}">Hoy</p>
+  </div>
+
+  <form th:action="@{/web/reportes}" method="post" onsubmit="return prepararReporte(this)"
+        class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl flex flex-col gap-space-xl">
+
+    <!-- ¿Qué hice hoy? (obligatorio) -->
+    <div class="campo-rico flex flex-col gap-space-sm">
+      <div class="flex items-center gap-space-xs">
+        <span class="material-symbols-outlined text-primary text-xl">task_alt</span>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">¿Qué hice hoy?</h2>
+        <span class="text-error font-semibold">*</span>
+      </div>
+      <div class="rico-toolbar flex flex-wrap items-center gap-space-xs">
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('bold')" title="Negrita" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_bold</span></button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('italic')" title="Cursiva" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_italic</span></button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('underline')" title="Subrayado" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_underlined</span></button>
+        <span class="w-px h-5 bg-outline-variant mx-space-xs"></span>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('insertUnorderedList')" title="Viñetas" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_list_bulleted</span></button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('insertOrderedList')" title="Lista numerada" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_list_numbered</span></button>
+        <span class="w-px h-5 bg-outline-variant mx-space-xs"></span>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('formatBlock','&lt;h2&gt;')" title="Título" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-bold text-[15px]">Título</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('formatBlock','&lt;h3&gt;')" title="Subtítulo" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-semibold text-[13px]">Subtítulo</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('formatBlock','&lt;p&gt;')" title="Normal" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest text-[13px]">Normal</button>
+      </div>
+      <div class="reporte-rico reporte-rico-editor px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface"
+           contenteditable="true" data-placeholder="Escribe aquí lo que hiciste hoy…" th:utext="${vista.hoyHiceHtml()}"></div>
+      <input type="hidden" name="contenido">
+    </div>
+
+    <!-- ¿Qué haré mañana? (opcional) -->
+    <div class="campo-rico flex flex-col gap-space-sm border-t border-outline-variant pt-space-lg">
+      <div class="flex items-center gap-space-xs">
+        <span class="material-symbols-outlined text-secondary text-xl">event_upcoming</span>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">¿Qué haré mañana?</h2>
+        <span class="font-label-sm text-label-sm text-on-surface-variant">(opcional)</span>
+      </div>
+      <div class="rico-toolbar flex flex-wrap items-center gap-space-xs">
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('bold')" title="Negrita" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_bold</span></button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('italic')" title="Cursiva" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_italic</span></button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('underline')" title="Subrayado" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_underlined</span></button>
+        <span class="w-px h-5 bg-outline-variant mx-space-xs"></span>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('insertUnorderedList')" title="Viñetas" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_list_bulleted</span></button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('insertOrderedList')" title="Lista numerada" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest"><span class="material-symbols-outlined text-[18px]">format_list_numbered</span></button>
+        <span class="w-px h-5 bg-outline-variant mx-space-xs"></span>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('formatBlock','&lt;h2&gt;')" title="Título" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-bold text-[15px]">Título</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('formatBlock','&lt;h3&gt;')" title="Subtítulo" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest font-semibold text-[13px]">Subtítulo</button>
+        <button type="button" onmousedown="event.preventDefault()" onclick="rico('formatBlock','&lt;p&gt;')" title="Normal" class="px-space-sm py-space-xs rounded-lg bg-surface-container-high text-on-surface hover:bg-surface-container-highest text-[13px]">Normal</button>
+      </div>
+      <div class="reporte-rico reporte-rico-editor px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface"
+           contenteditable="true" data-placeholder="Escribe aquí tu plan para mañana…" th:utext="${vista.hoyHareHtml()}"></div>
+      <input type="hidden" name="planManana">
+    </div>
+
+    <div>
+      <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+        <span class="material-symbols-outlined text-[18px]">save</span>Guardar reporte de hoy
+      </button>
+    </div>
+  </form>
+
+  <!-- Historial (solo lectura) -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">history</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Reportes anteriores</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(vista.historial())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Aún no tienes reportes anteriores.
+    </p>
+    <div th:unless="${#lists.isEmpty(vista.historial())}" class="flex flex-col gap-space-md">
+      <div th:each="r : ${vista.historial()}" class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col gap-space-md">
+        <div class="flex items-center gap-space-sm">
+          <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${r.fechaTexto()}">01/01/2026</span>
+          <span th:if="${r.editado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Editado</span>
+        </div>
+        <div class="flex flex-col gap-space-xs">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué hice</span>
+          <div class="reporte-rico font-body-md text-on-surface" th:utext="${r.hiceHtml()}">contenido</div>
+        </div>
+        <div th:unless="${#strings.isEmpty(r.hareHtml())}" class="flex flex-col gap-space-xs">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué haría al día siguiente</span>
+          <div class="reporte-rico font-body-md text-on-surface-variant" th:utext="${r.hareHtml()}">plan</div>
+        </div>
+        <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="|Actualizado: ${r.actualizadoTexto()}|">Actualizado</span>
+      </div>
+    </div>
+  </div>
+
+  <script th:inline="none">
+function rico(cmd, val) {
+  document.execCommand(cmd, false, val || null);
+}
+function prepararReporte(form) {
+  form.querySelectorAll('.campo-rico').forEach(function (campo) {
+    const editor = campo.querySelector('.reporte-rico-editor');
+    const hidden = campo.querySelector('input[type=hidden]');
+    const html = editor.innerHTML.trim();
+    hidden.value = (html === '<br>' || html === '<div><br></div>') ? '' : html;
+  });
+  return true;
+}
+  </script>
+
+</div>
+</body>
+</html>

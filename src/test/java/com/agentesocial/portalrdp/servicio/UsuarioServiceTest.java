@@ -146,6 +146,71 @@ class UsuarioServiceTest {
     }
 
     @Test
+    void asignarIpTailscaleGuardaYAudita() {
+        Usuario u = usuarioActivo();
+        ReflectionTestUtils.setField(u, "id", 5L);
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(u));
+        when(usuarioRepository.findByIpTailscaleAndActivoTrue("100.64.1.2")).thenReturn(Optional.empty());
+
+        servicio().asignarIpTailscale(5L, " 100.64.1.2 ", 1L, "admin@x.com");
+
+        assertThat(u.getIpTailscale()).isEqualTo("100.64.1.2");
+        verify(auditoriaService).cambioUsuario(eq(1L), eq("admin@x.com"), eq(5L), anyString());
+    }
+
+    @Test
+    void asignarIpTailscaleVaciaLaLimpia() {
+        Usuario u = usuarioActivo();
+        ReflectionTestUtils.setField(u, "id", 5L);
+        u.setIpTailscale("100.64.1.2");
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(u));
+
+        servicio().asignarIpTailscale(5L, "  ", 1L, "admin@x.com");
+
+        assertThat(u.getIpTailscale()).isNull();
+        verify(usuarioRepository, never()).findByIpTailscaleAndActivoTrue(anyString());
+    }
+
+    @Test
+    void asignarIpTailscaleRechazaFormatoInvalido() {
+        Usuario u = usuarioActivo();
+        ReflectionTestUtils.setField(u, "id", 5L);
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(u));
+
+        assertThatThrownBy(() -> servicio().asignarIpTailscale(5L, "999.1.1.1", 1L, "a@x.com"))
+                .isInstanceOf(ReglaNegocioException.class);
+        verify(auditoriaService, never()).cambioUsuario(anyLong(), anyString(), anyLong(), anyString());
+    }
+
+    @Test
+    void asignarIpTailscaleRechazaIpYaUsadaPorOtro() {
+        Usuario u = usuarioActivo();
+        ReflectionTestUtils.setField(u, "id", 5L);
+        Usuario otro = usuarioActivo();
+        ReflectionTestUtils.setField(otro, "id", 9L);
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(u));
+        when(usuarioRepository.findByIpTailscaleAndActivoTrue("100.64.1.2")).thenReturn(Optional.of(otro));
+
+        assertThatThrownBy(() -> servicio().asignarIpTailscale(5L, "100.64.1.2", 1L, "a@x.com"))
+                .isInstanceOf(ReglaNegocioException.class);
+        assertThat(u.getIpTailscale()).isNull();
+    }
+
+    @Test
+    void asignarMismaIpAlPropioUsuarioEsIdempotente() {
+        Usuario u = usuarioActivo();
+        ReflectionTestUtils.setField(u, "id", 5L);
+        u.setIpTailscale("100.64.1.2");
+        when(usuarioRepository.findById(5L)).thenReturn(Optional.of(u));
+        when(usuarioRepository.findByIpTailscaleAndActivoTrue("100.64.1.2")).thenReturn(Optional.of(u));
+
+        servicio().asignarIpTailscale(5L, "100.64.1.2", 1L, "admin@x.com");
+
+        assertThat(u.getIpTailscale()).isEqualTo("100.64.1.2");
+        verify(auditoriaService).cambioUsuario(eq(1L), eq("admin@x.com"), eq(5L), anyString());
+    }
+
+    @Test
     void eliminarBorraDatosOperativosAuditaYConservaLaAuditoria() {
         Usuario u = usuarioActivo();
         ReflectionTestUtils.setField(u, "id", 5L);

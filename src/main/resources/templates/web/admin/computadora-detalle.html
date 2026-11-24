@@ -136,7 +136,9 @@
            class="w-full inline-flex items-center justify-center gap-space-xs px-space-md py-space-sm rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-semibold transition-colors">
           <span class="material-symbols-outlined text-[18px]">download</span>Descargar agente
         </a>
-        <p class="font-label-sm text-label-sm text-on-surface-variant">Instálalo en la PC, pégale la dirección del portal y este token.</p>
+        <p class="font-label-sm text-label-sm text-on-surface-variant">El agente se instala como <strong class="text-on-surface">servicio de Windows</strong> (arranca solo al encender la PC, sin depender de que alguien inicie sesión). En la PC, abre una consola <strong class="text-on-surface">como administrador</strong> en la carpeta del ejecutable y ejecuta:</p>
+        <code class="font-mono text-body-sm text-on-surface break-all bg-surface-container-lowest rounded px-space-sm py-space-xs" th:text="'PortalRdpAgente.exe install --portal ' + (${portalUrl} ?: '&lt;url-del-portal&gt;') + ' --token ' + (${tokenAgente} ?: '&lt;token&gt;')">PortalRdpAgente.exe install --portal &lt;url&gt; --token &lt;token&gt;</code>
+        <p class="font-label-sm text-label-sm text-on-surface-variant">Reemplaza <code class="font-mono">&lt;token&gt;</code> por el token de arriba (si no está visible, regenéralo). Para quitarlo: <code class="font-mono">PortalRdpAgente.exe uninstall</code>.</p>
       </div>
 
       <!-- Estado de la PC (baja / reactivar) -->

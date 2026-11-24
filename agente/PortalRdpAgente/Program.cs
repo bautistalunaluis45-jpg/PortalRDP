@@ -1,30 +1,37 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+
 namespace PortalRdpAgente;
 
 internal static class Program
 {
-    [STAThread]
-    private static void Main()
+    private static async Task<int> Main(string[] args)
     {
-        // Una sola instancia por usuario.
-        using var mutex = new Mutex(true, "PortalRdpAgente_SingleInstance", out bool nuevo);
-        if (!nuevo)
+        // Comandos de administración (se ejecutan interactivamente, requieren admin).
+        if (args.Length > 0)
         {
-            return;
-        }
-
-        ApplicationConfiguration.Initialize();
-
-        var cfg = Configuracion.Cargar();
-        if (!cfg.EstaConfigurado)
-        {
-            // Primer arranque: pedir portal + token.
-            using var f = new ConfigForm(cfg);
-            if (f.ShowDialog() != DialogResult.OK || !cfg.EstaConfigurado)
+            switch (args[0].ToLowerInvariant())
             {
-                return;
+                case "install":
+                    return ServicioInstalador.Instalar(args);
+                case "uninstall":
+                    return ServicioInstalador.Desinstalar();
+                case "run":
+                    break; // ejecutar en primer plano (depuración); abajo arranca el host
+                default:
+                    Console.WriteLine("Agente Vantage — uso:");
+                    Console.WriteLine("  PortalRdpAgente install --portal <url> --token <token> [--intervalo 30]");
+                    Console.WriteLine("  PortalRdpAgente uninstall");
+                    Console.WriteLine("  PortalRdpAgente run           (ejecuta en consola para depurar)");
+                    return 1;
             }
         }
 
-        Application.Run(new TrayAppContext(cfg));
+        // Ejecución como servicio de Windows (lanzado por el SCM) o en consola con 'run'.
+        var builder = Host.CreateApplicationBuilder(args);
+        builder.Services.AddWindowsService(o => o.ServiceName = Configuracion.NombreServicio);
+        builder.Services.AddHostedService<AgenteWorker>();
+        await builder.Build().RunAsync();
+        return 0;
     }
 }

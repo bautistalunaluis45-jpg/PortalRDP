@@ -98,7 +98,8 @@
             <select id="rol" name="rol" required
                     class="w-full px-space-md py-space-sm bg-surface-container-low focus:bg-surface-container-lowest rounded-lg font-body-md text-body-md text-on-surface outline-none cursor-pointer focus:ring-2 focus:ring-primary-container transition-all">
               <option value="EMPLEADO" th:selected="${u.rol().name() == 'EMPLEADO'}">Empleado</option>
-              <option value="MANAGER" th:selected="${u.rol().name() == 'MANAGER'}">Manager (global)</option>
+              <option value="MANAGER" th:selected="${u.rol().name() == 'MANAGER'}">Manager global</option>
+              <option value="MANAGER_DEPTO" th:selected="${u.rol().name() == 'MANAGER_DEPTO'}">Manager de departamento</option>
               <option value="ADMIN" th:selected="${u.rol().name() == 'ADMIN'}">Administrador</option>
             </select>
           </div>
@@ -106,6 +107,30 @@
         <div class="pt-space-md flex items-center justify-end border-t border-surface-container">
           <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-semibold shadow-sm transition-all">
             <span class="material-symbols-outlined text-[18px]">save</span>Guardar cambios
+          </button>
+        </div>
+      </form>
+
+      <!-- IP de Tailscale: atribución automática de sesiones sin lanzar desde el portal -->
+      <form method="post" th:action="@{/web/admin/usuarios/{id}/ip-tailscale(id=${u.id()})}"
+            class="bg-surface-container-lowest rounded-xl p-space-xl shadow-sm flex flex-col gap-space-lg">
+        <div class="flex items-center gap-space-sm">
+          <div class="w-8 h-8 rounded-lg bg-primary-fixed flex items-center justify-center text-primary"><span class="material-symbols-outlined text-[18px]">lan</span></div>
+          <div class="flex flex-col">
+            <h2 class="font-headline-sm text-headline-sm text-on-surface">IP de Tailscale</h2>
+            <span class="font-body-sm text-body-sm text-on-surface-variant">Si el empleado se conecta por RDP sobre el tailnet desde este dispositivo, sus sesiones se atribuyen automáticamente aunque no se lancen desde el portal.</span>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-end gap-space-md">
+          <div class="flex flex-col gap-1.5 flex-1">
+            <label class="font-label-md text-label-md text-on-surface font-semibold" for="ipTailscale">Dirección IPv4 del dispositivo</label>
+            <input id="ipTailscale" name="ipTailscale" type="text" inputmode="numeric" placeholder="100.x.y.z"
+                   th:value="${u.ipTailscale()}"
+                   class="w-full px-space-md py-space-sm bg-surface-container-low focus:bg-surface-container-lowest rounded-lg font-body-md text-body-md text-on-surface outline-none focus:ring-2 focus:ring-primary-container transition-all font-mono">
+            <span class="font-label-sm text-label-sm text-on-surface-variant">Déjalo vacío para quitar la asignación. Debe ser única entre usuarios.</span>
+          </div>
+          <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary hover:bg-primary font-label-md text-label-md font-semibold shadow-sm transition-all shrink-0">
+            <span class="material-symbols-outlined text-[18px]">save</span>Guardar IP
           </button>
         </div>
       </form>

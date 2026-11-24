@@ -10,7 +10,8 @@ public record UsuarioVista(
         Long departamentoId,
         String departamentoNombre,
         Rol rol,
-        boolean activo) {
+        boolean activo,
+        String ipTailscale) {
 
     /** Iniciales para el avatar (1 o 2 letras). */
     public String iniciales() {

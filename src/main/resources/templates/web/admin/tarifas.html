@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Tarifas', 'nomina', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-3xl w-full mx-auto flex flex-col gap-space-lg">
+
+  <a th:href="@{/web/admin/nomina}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a nómina
+  </a>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">sell</span><span>Tarifas</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight" th:text="${vista.empleadoNombre()}">Empleado</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Historial de tarifas. La tarifa aplicable a un periodo es la vigente más reciente que no lo supere.</p>
+  </div>
+
+  <!-- Agregar tarifa -->
+  <form th:action="@{/web/admin/nomina/empleado/{id}/tarifas(id=${vista.empleadoId()})}" method="post"
+        class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg grid grid-cols-1 md:grid-cols-4 gap-gutter">
+    <label class="flex flex-col gap-space-xs">
+      <span class="font-label-md text-label-md text-on-surface-variant">Tipo</span>
+      <select name="tipo" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        <option value="HORA">Por hora</option>
+        <option value="QUINCENA">Quincenal fija</option>
+      </select>
+    </label>
+    <label class="flex flex-col gap-space-xs">
+      <span class="font-label-md text-label-md text-on-surface-variant" th:text="|Monto (${vista.moneda()})|">Monto</span>
+      <input type="number" step="0.01" min="0.01" name="monto" required placeholder="0.00" class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <label class="flex flex-col gap-space-xs">
+      <span class="font-label-md text-label-md text-on-surface-variant">Vigente desde</span>
+      <input type="date" name="vigenteDesde" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <div class="flex items-end">
+      <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary">
+        <span class="material-symbols-outlined text-[18px]">add</span>Agregar
+      </button>
+    </div>
+  </form>
+
+  <!-- Historial -->
+  <p th:if="${#lists.isEmpty(vista.tarifas())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+    Este empleado aún no tiene tarifas. Sin tarifa, su pago será cero.
+  </p>
+  <div th:unless="${#lists.isEmpty(vista.tarifas())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+    <div th:each="t : ${vista.tarifas()}" class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0">
+      <div class="flex flex-col">
+        <span class="font-body-md font-semibold text-on-surface" th:text="${t.montoTexto()}">$0</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="|${t.tipoTexto()} · desde ${t.vigenteDesdeTexto()}|">tipo</span>
+      </div>
+      <form th:action="@{/web/admin/nomina/tarifas/{id}/eliminar(id=${t.id()})}" method="post">
+        <input type="hidden" name="empleadoId" th:value="${vista.empleadoId()}">
+        <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-error font-label-md text-label-md font-semibold hover:bg-error-container">
+          <span class="material-symbols-outlined text-[16px]">delete</span>Eliminar
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

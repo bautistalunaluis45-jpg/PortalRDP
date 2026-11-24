@@ -30,8 +30,11 @@ public class SeguridadDevConfig {
                 .authorizeHttpRequests(reglas -> reglas
                         .requestMatchers("/dev/login", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
                         .requestMatchers("/descargas/**").permitAll()
+                        .requestMatchers("/web/admin/asistencia/**", "/web/admin/reportes/**",
+                                "/web/admin/ubicacion/**", "/web/admin/nomina/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/web/manager/**", "/web/resumen").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers("/web/manager/**", "/web/resumen")
+                                .hasAnyRole("MANAGER", "MANAGER_DEPTO", "ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/dev/login")))

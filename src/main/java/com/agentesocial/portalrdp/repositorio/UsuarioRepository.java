@@ -11,6 +11,9 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
     Optional<Usuario> findByCorreo(String correo);
 
+    /** Usuario activo con esta IP de Tailscale asignada (fallback de atribución de sesiones, V20). */
+    Optional<Usuario> findByIpTailscaleAndActivoTrue(String ipTailscale);
+
     List<Usuario> findByActivoTrueOrderByNombreAsc();
 
     List<Usuario> findAllByOrderByNombreAsc();

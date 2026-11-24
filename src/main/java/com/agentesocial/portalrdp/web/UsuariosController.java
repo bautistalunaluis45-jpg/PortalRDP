@@ -110,6 +110,20 @@ public class UsuariosController {
         return "redirect:/web/admin/usuarios/" + id;
     }
 
+    @PostMapping("/{id}/ip-tailscale")
+    public String asignarIpTailscale(@PathVariable Long id,
+                                     @RequestParam(required = false) String ipTailscale,
+                                     @AuthenticationPrincipal PrincipalPortal actor,
+                                     RedirectAttributes flash) {
+        try {
+            usuarioService.asignarIpTailscale(id, ipTailscale, actor.getUsuarioId(), actor.getCorreo());
+            flash.addFlashAttribute("exito", "IP de Tailscale actualizada.");
+        } catch (ReglaNegocioException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/web/admin/usuarios/" + id;
+    }
+
     @PostMapping("/{id}/estado")
     public String cambiarEstado(@PathVariable Long id,
                                 @RequestParam boolean activo,

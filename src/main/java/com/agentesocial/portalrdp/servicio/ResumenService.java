@@ -46,34 +46,70 @@ public class ResumenService {
         this.sesiones = new SesionActivaConsulta(sesionRepository, usuarioRepository);
     }
 
+    /** Resumen global (admin y manager global). */
     @Transactional(readOnly = true)
     public ResumenVista enVivo() {
+        return enVivo(null);
+    }
+
+    /**
+     * Resumen en vivo. Si {@code departamentoNombre} es null, abarca todo (admin /
+     * manager global); si trae un nombre, se acota a ese departamento (manager de depto).
+     */
+    @Transactional(readOnly = true)
+    public ResumenVista enVivo(String departamentoNombre) {
         Instant ahora = reloj.instant();
         long umbralIdle = propiedadesEstado.getIdleTrasSegundos();
+        boolean global = departamentoNombre == null;
 
-        ComputadorasResumen r = computadoraService.resumen();
+        // Computadoras (acotadas al departamento si aplica).
+        List<ComputadoraAdminVista> pcs = computadoraService.listar().stream()
+                .filter(c -> global || departamentoNombre.equals(c.departamentoNombre()))
+                .toList();
 
-        // Sesiones conectadas ahora.
+        int total;
+        int libres;
+        int ocupadas;
+        int sinCon;
+        if (global) {
+            ComputadorasResumen r = computadoraService.resumen();
+            total = (int) r.total();
+            libres = (int) r.libres();
+            ocupadas = (int) r.ocupadas();
+            sinCon = (int) r.sinConexion();
+        } else {
+            List<ComputadoraAdminVista> activas = pcs.stream().filter(ComputadoraAdminVista::activa).toList();
+            total = activas.size();
+            libres = (int) activas.stream().filter(ComputadoraAdminVista::esLibre).count();
+            ocupadas = (int) activas.stream().filter(ComputadoraAdminVista::esOcupada).count();
+            sinCon = (int) activas.stream().filter(ComputadoraAdminVista::esSinConexion).count();
+        }
+
+        // Sesiones conectadas ahora (acotadas al departamento si aplica).
         List<ResumenVista.SesionEnVivo> enUso = new ArrayList<>();
         int idleCount = 0;
         for (SesionRdp s : sesionRepository.findByEstadoAndFinEnIsNullOrderByDesdeAsc(EstadoSesion.ACTIVA)) {
+            String dep = s.getComputadora().getDepartamento() != null
+                    ? s.getComputadora().getDepartamento().getNombre() : "—";
+            if (!global && !departamentoNombre.equals(dep)) {
+                continue;
+            }
             boolean idle = s.getIdleSegundos() >= umbralIdle;
             if (idle) {
                 idleCount++;
             }
             enUso.add(new ResumenVista.SesionEnVivo(
-                    s.getComputadora().getNombre(),
-                    s.getComputadora().getDepartamento() != null ? s.getComputadora().getDepartamento().getNombre() : "—",
+                    s.getComputadora().getNombre(), dep,
                     sesiones.nombreMostrado(s),
                     "hace " + duracion(Duration.between(s.getDesde(), ahora)),
                     idle ? duracion(Duration.ofSeconds(s.getIdleSegundos())) + " sin actividad" : "activo",
                     idle));
         }
 
-        // PCs que requieren atención (reusa la lista de admin).
+        // PCs que requieren atención (ya acotadas en pcs).
         List<ResumenVista.PcAtencion> sinConexion = new ArrayList<>();
         List<ResumenVista.PcAtencion> sinCredencial = new ArrayList<>();
-        for (ComputadoraAdminVista c : computadoraService.listar()) {
+        for (ComputadoraAdminVista c : pcs) {
             if (!c.activa()) {
                 continue;
             }
@@ -87,8 +123,11 @@ public class ResumenService {
             }
         }
 
-        // Accesos temporales vigentes y los que vencen dentro de 24 h.
-        List<AccesoTemporal> vigentes = accesoRepository.vigentes(ahora);
+        // Accesos temporales vigentes (acotados al departamento si aplica) y los que vencen en 24 h.
+        List<AccesoTemporal> vigentes = accesoRepository.vigentes(ahora).stream()
+                .filter(a -> global || (a.getComputadora().getDepartamento() != null
+                        && departamentoNombre.equals(a.getComputadora().getDepartamento().getNombre())))
+                .toList();
         Instant limite = ahora.plus(Duration.ofHours(24));
         List<ResumenVista.AccesoPorVencer> porVencer = new ArrayList<>();
         for (AccesoTemporal a : vigentes) {
@@ -100,7 +139,7 @@ public class ResumenService {
         }
 
         return new ResumenVista(
-                (int) r.total(), (int) r.libres(), (int) r.ocupadas(), (int) r.sinConexion(),
+                total, libres, ocupadas, sinCon,
                 enUso, idleCount, sinConexion, sinCredencial, vigentes.size(), porVencer);
     }
 

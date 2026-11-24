@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Reporte', 'reportes-admin', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-3xl w-full mx-auto flex flex-col gap-space-lg"
+     th:with="cab=${detalle.cabecera()}">
+
+  <a th:href="@{/web/admin/reportes}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a reportes
+  </a>
+
+  <!-- Cabecera -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl flex flex-col gap-space-md">
+    <div class="flex items-center justify-between">
+      <div class="flex flex-col">
+        <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${cab.empleadoNombre()}">Nombre</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="|${cab.fechaTexto()} · actualizado ${cab.actualizadoTexto()}|">fecha</span>
+      </div>
+      <span th:if="${cab.numRevisiones() > 1}" class="inline-flex items-center px-space-md py-space-xs rounded-full bg-surface-container-high text-on-surface-variant text-label-sm font-semibold"
+            th:text="|${cab.numRevisiones()} versiones|">versiones</span>
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué hizo</span>
+      <div class="reporte-rico font-body-md text-on-surface" th:utext="${detalle.hiceHtml()}">contenido</div>
+    </div>
+    <div th:unless="${#strings.isEmpty(detalle.hareHtml())}" class="flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué haría al día siguiente</span>
+      <div class="reporte-rico font-body-md text-on-surface-variant" th:utext="${detalle.hareHtml()}">plan</div>
+    </div>
+  </div>
+
+  <!-- Historial de versiones -->
+  <div class="flex flex-col gap-space-md">
+    <h3 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+      <span class="material-symbols-outlined text-secondary text-xl">history</span>Versiones
+    </h3>
+    <p th:if="${#lists.isEmpty(detalle.revisiones())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Sin versiones registradas.
+    </p>
+    <div th:unless="${#lists.isEmpty(detalle.revisiones())}" class="flex flex-col gap-space-sm">
+      <div th:each="v : ${detalle.revisiones()}" class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col gap-space-sm">
+        <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${v.fechaTexto()}">fecha</span>
+        <div class="reporte-rico font-body-md text-on-surface" th:utext="${v.hiceHtml()}">contenido</div>
+        <div th:unless="${#strings.isEmpty(v.hareHtml())}" class="reporte-rico font-body-md text-on-surface-variant border-t border-outline-variant/40 pt-space-xs" th:utext="${v.hareHtml()}">plan</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

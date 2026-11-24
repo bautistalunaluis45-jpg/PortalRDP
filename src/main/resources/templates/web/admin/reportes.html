@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Reportes del equipo', 'reportes-admin', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">description</span><span>Administración</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Reportes diarios</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Consulta, revisa versiones y exporta los reportes del equipo.</p>
+  </div>
+
+  <!-- Filtros + export -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">list_alt</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Reportes</h2>
+    </div>
+    <div class="flex flex-wrap items-end justify-between gap-space-md">
+      <form method="get" th:action="@{/web/admin/reportes}" class="flex flex-wrap items-end gap-space-md">
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Empleado</span>
+          <select name="empleadoId" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+            <option value="">Todos</option>
+            <option th:each="e : ${empleados}" th:value="${e.empleadoId()}" th:text="${e.nombre()}"
+                    th:selected="${filtroEmpleadoId != null and filtroEmpleadoId == e.empleadoId()}">Nombre</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Desde</span>
+          <input type="date" name="desde" th:value="${filtroDesde}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Hasta</span>
+          <input type="date" name="hasta" th:value="${filtroHasta}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+        </label>
+        <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+          <span class="material-symbols-outlined text-[18px]">filter_alt</span>Filtrar
+        </button>
+      </form>
+      <a th:href="@{/web/admin/reportes/export(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta})}"
+         class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+        <span class="material-symbols-outlined text-[18px]">download</span>Exportar CSV
+      </a>
+    </div>
+
+    <p th:if="${#lists.isEmpty(reportes.filas())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      No hay reportes para estos filtros.
+    </p>
+    <div th:unless="${#lists.isEmpty(reportes.filas())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider border-b border-outline-variant">
+            <th class="px-space-lg py-space-md font-semibold">Empleado</th>
+            <th class="px-space-lg py-space-md font-semibold">Fecha</th>
+            <th class="px-space-lg py-space-md font-semibold">Resumen</th>
+            <th class="px-space-lg py-space-md font-semibold">Actualizado</th>
+            <th class="px-space-lg py-space-md font-semibold text-right">—</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${reportes.filas()}" class="border-b border-outline-variant last:border-0">
+            <td class="px-space-lg py-space-md font-body-md text-on-surface font-medium" th:text="${r.empleadoNombre()}">Nombre</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${r.fechaTexto()}">01/01/2026</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface-variant max-w-md truncate" th:text="${r.resumen()}">Resumen…</td>
+            <td class="px-space-lg py-space-md font-body-sm text-body-sm text-on-surface-variant" th:text="${r.actualizadoTexto()}">—</td>
+            <td class="px-space-lg py-space-md text-right">
+              <a th:href="@{/web/admin/reportes/{id}(id=${r.id()})}"
+                 class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+                <span class="material-symbols-outlined text-[16px]">visibility</span>Ver
+                <span th:if="${r.numRevisiones() > 1}" class="ml-space-xs px-space-xs rounded-full bg-primary-container text-on-primary text-[10px]" th:text="${r.numRevisiones()}">1</span>
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <div th:if="${reportes.totalPaginas() > 1}" class="flex items-center justify-between font-label-md text-label-md text-on-surface-variant">
+      <span th:text="|Página ${reportes.pagina() + 1} de ${reportes.totalPaginas()} · ${reportes.total()} reportes|">Página</span>
+      <div class="flex items-center gap-space-sm">
+        <a th:if="${reportes.pagina() > 0}"
+           th:href="@{/web/admin/reportes(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta},pagina=${reportes.pagina() - 1})}"
+           class="px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-semibold">Anterior</a>
+        <a th:if="${reportes.pagina() + 1 < reportes.totalPaginas()}"
+           th:href="@{/web/admin/reportes(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta},pagina=${reportes.pagina() + 1})}"
+           class="px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-semibold">Siguiente</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

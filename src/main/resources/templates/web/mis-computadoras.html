@@ -29,6 +29,27 @@
       </div>
     </div>
     <nav class="flex flex-col gap-space-xs px-space-md mt-space-lg">
+      <!-- Grupo OnTheClock -->
+      <details class="group">
+        <summary class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors cursor-pointer select-none list-none [&amp;::-webkit-details-marker]:hidden">
+          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-xl">schedule</span><span class="font-body-md text-body-md">OnTheClock</span></span>
+          <span class="material-symbols-outlined text-xl transition-transform group-open:rotate-180">expand_more</span>
+        </summary>
+        <div class="flex flex-col gap-space-xs mt-space-xs ml-[1.15rem] pl-space-sm border-l border-outline-variant/40">
+          <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" th:href="@{/web/asistencia}">
+            <span class="material-symbols-outlined text-xl">punch_clock</span>
+            <span class="font-body-md text-body-md">Asistencia</span>
+          </a>
+          <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" th:href="@{/web/reportes}">
+            <span class="material-symbols-outlined text-xl">description</span>
+            <span class="font-body-md text-body-md">Reportes</span>
+          </a>
+          <a class="flex items-center gap-space-md px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" th:href="@{/web/llegadas}">
+            <span class="material-symbols-outlined text-xl">location_on</span>
+            <span class="font-body-md text-body-md">Llegadas</span>
+          </a>
+        </div>
+      </details>
       <a aria-current="page" class="flex items-center gap-space-md px-space-md py-space-sm transition-colors bg-primary-container text-on-primary-container font-semibold rounded-lg"
          th:href="@{/web/mis-computadoras}">
         <span class="material-symbols-outlined text-xl">desktop_windows</span>

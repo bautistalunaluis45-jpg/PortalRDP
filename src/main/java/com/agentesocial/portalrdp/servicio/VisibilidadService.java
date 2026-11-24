@@ -133,6 +133,16 @@ public class VisibilidadService {
                 .anyMatch(a -> a.getComputadora().getId().equals(computadoraId));
     }
 
+    /** Ids de computadoras sobre las que el usuario tiene un acceso temporal vigente. */
+    @Transactional(readOnly = true)
+    public java.util.Set<Long> idsConAccesoTemporal(Long usuarioId) {
+        java.util.Set<Long> ids = new java.util.HashSet<>();
+        for (AccesoTemporal a : accesoTemporalRepository.vigentesDeUsuario(usuarioId, reloj.instant())) {
+            ids.add(a.getComputadora().getId());
+        }
+        return ids;
+    }
+
     private ComputadoraVista aVista(Computadora c, Instant ahora, Duration umbral, boolean temporal,
                                     String vigencia, com.agentesocial.portalrdp.dominio.SesionRdp activa) {
         boolean ocupada = activa != null;

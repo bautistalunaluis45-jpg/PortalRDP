@@ -25,6 +25,11 @@ select 'Empleado Demo', 'empleado@healthcarepi.com', d.id, 'EMPLEADO', true
 from departamento d where d.nombre = 'Soporte'
 on conflict (correo) do nothing;
 
+insert into usuario (nombre, correo, departamento_id, rol, activo)
+select 'Manager Depto Demo', 'mgrdepto@healthcarepi.com', d.id, 'MANAGER_DEPTO', true
+from departamento d where d.nombre = 'Soporte'
+on conflict (correo) do nothing;
+
 -- Computadoras. ultimo_latido reciente => LIBRE; sin latido => SIN_CONEXION.
 -- (Direcciones de Tailscale de ejemplo, rango CGNAT 100.64.0.0/10.)
 insert into computadora (nombre, departamento_id, direccion_tailscale, cuenta_usuario, ultimo_latido, activa)

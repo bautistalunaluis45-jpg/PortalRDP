@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Nómina', 'nomina', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">payments</span><span>Administración</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Nómina</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Pago por periodo según las horas trabajadas y la tarifa de cada empleado.</p>
+  </div>
+
+  <!-- Navegación de periodo -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+    <div class="flex items-center gap-space-md">
+      <a th:href="@{/web/admin/nomina(fecha=${nomina.anteriorIso()})}" class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+        <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+      </a>
+      <div class="flex flex-col">
+        <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${nomina.periodoTexto()}">periodo</span>
+        <div class="flex items-center gap-space-sm">
+          <span th:if="${nomina.cerrado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Cerrado</span>
+          <span th:unless="${nomina.cerrado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">Abierto</span>
+          <span th:if="${nomina.cerrado()}" class="font-label-sm text-label-sm text-on-surface-variant" th:text="|el ${nomina.cerradoEnTexto()}|">cerrado en</span>
+        </div>
+      </div>
+      <a th:href="@{/web/admin/nomina(fecha=${nomina.siguienteIso()})}" class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+        <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+      </a>
+    </div>
+    <div class="flex items-center gap-gutter">
+      <div class="flex flex-col items-end">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Horas</span>
+        <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${nomina.totalHorasTexto()}">0m</span>
+      </div>
+      <div class="flex flex-col items-end">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total</span>
+        <span class="font-headline-md text-headline-md text-primary font-semibold" th:text="${nomina.totalPagoTexto()}">$0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Acciones -->
+  <div class="flex flex-wrap items-center gap-space-md">
+    <form th:if="${nomina.puedeCerrar()}" th:action="@{/web/admin/nomina/cerrar}" method="post">
+      <input type="hidden" name="fecha" th:value="${nomina.inicioIso()}">
+      <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+        <span class="material-symbols-outlined text-[18px]">lock</span>Cerrar periodo
+      </button>
+    </form>
+    <span th:if="${!nomina.cerrado() and !nomina.puedeCerrar() and nomina.jornadasAbiertas() > 0}"
+          class="inline-flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
+      <span class="material-symbols-outlined text-[18px] text-error">warning</span>
+      Hay <span th:text="${nomina.jornadasAbiertas()}">0</span> jornada(s) abierta(s): no se puede cerrar aún.
+    </span>
+    <a th:href="@{/web/admin/nomina/export(fecha=${nomina.inicioIso()})}"
+       class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+      <span class="material-symbols-outlined text-[18px]">download</span>Exportar CSV
+    </a>
+  </div>
+
+  <!-- Tabla -->
+  <p th:if="${#lists.isEmpty(nomina.filas())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+    No hay empleados con actividad o tarifa en este periodo.
+  </p>
+  <div th:unless="${#lists.isEmpty(nomina.filas())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider border-b border-outline-variant">
+          <th class="px-space-lg py-space-md font-semibold">Empleado</th>
+          <th class="px-space-lg py-space-md font-semibold">Horas</th>
+          <th class="px-space-lg py-space-md font-semibold">Días</th>
+          <th class="px-space-lg py-space-md font-semibold">Tipo</th>
+          <th class="px-space-lg py-space-md font-semibold">Tarifa</th>
+          <th class="px-space-lg py-space-md font-semibold text-right">Pago</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="f : ${nomina.filas()}" class="border-b border-outline-variant last:border-0">
+          <td class="px-space-lg py-space-md">
+            <a th:href="@{/web/admin/nomina/empleado/{id}(id=${f.empleadoId()})}" class="font-body-md text-on-surface font-medium hover:text-primary" th:text="${f.nombre()}">Nombre</a>
+          </td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${f.horasTexto()}">0m</td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.dias()}">0</td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.tipoTarifaTexto()}">—</td>
+          <td class="px-space-lg py-space-md">
+            <span th:if="${f.sinTarifa()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-semibold">Sin tarifa</span>
+            <span th:unless="${f.sinTarifa()}" class="font-body-md text-on-surface" th:text="${f.tarifaTexto()}">$0</span>
+          </td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface text-right font-semibold" th:text="${f.pagoTexto()}">$0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+</body>
+</html>

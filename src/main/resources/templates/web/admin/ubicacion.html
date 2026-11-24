@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Ubicación', 'ubicacion', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">location_on</span><span>Administración</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Ubicación</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Zonas de trabajo (geocercas) y registros de llegada del equipo.</p>
+  </div>
+
+  <!-- Zonas de trabajo -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-primary text-xl">fence</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Zonas de trabajo</h2>
+    </div>
+
+    <details class="rounded-xl bg-surface-container-lowest shadow-sm">
+      <summary class="flex items-center gap-space-sm px-space-lg py-space-md cursor-pointer font-body-md font-semibold text-on-surface">
+        <span class="material-symbols-outlined text-primary text-xl">add_location_alt</span>Añadir zona
+      </summary>
+      <form th:action="@{/web/admin/ubicacion/sitios}" method="post" class="grid grid-cols-1 md:grid-cols-4 gap-gutter px-space-lg pb-space-lg">
+        <label class="flex flex-col gap-space-xs md:col-span-4">
+          <span class="font-label-md text-label-md text-on-surface-variant">Nombre</span>
+          <input type="text" name="nombre" required maxlength="120" class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Latitud</span>
+          <input type="number" step="any" name="latitud" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Longitud</span>
+          <input type="number" step="any" name="longitud" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Radio (m)</span>
+          <input type="number" min="1" name="radioM" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        </label>
+        <div class="flex items-end">
+          <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+            <span class="material-symbols-outlined text-[18px]">save</span>Crear
+          </button>
+        </div>
+      </form>
+    </details>
+
+    <p th:if="${#lists.isEmpty(sitios)}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      No hay zonas de trabajo definidas.
+    </p>
+    <div th:unless="${#lists.isEmpty(sitios)}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="s : ${sitios}" class="border-b border-outline-variant last:border-0">
+        <div class="flex items-center justify-between px-space-lg py-space-md">
+          <div class="flex flex-col">
+            <span class="font-body-md font-semibold text-on-surface" th:text="${s.nombre()}">Zona</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant"
+                  th:text="|${s.latitud()}, ${s.longitud()} · radio ${s.radioM()} m|">coords</span>
+          </div>
+          <div class="flex items-center gap-space-md">
+            <span th:if="${s.activo()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">Activa</span>
+            <span th:unless="${s.activo()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Inactiva</span>
+            <details class="relative">
+              <summary class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold cursor-pointer">
+                <span class="material-symbols-outlined text-[16px]">edit</span>Editar
+              </summary>
+              <form th:action="@{/web/admin/ubicacion/sitios/{id}(id=${s.id()})}" method="post" class="mt-space-sm grid grid-cols-2 gap-space-sm bg-surface-container-low rounded-xl p-space-md">
+                <label class="flex flex-col gap-space-xs col-span-2">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">Nombre</span>
+                  <input type="text" name="nombre" required maxlength="120" th:value="${s.nombre()}" class="px-space-md py-space-xs rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+                </label>
+                <label class="flex flex-col gap-space-xs">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">Latitud</span>
+                  <input type="number" step="any" name="latitud" required th:value="${s.latitud()}" class="px-space-md py-space-xs rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+                </label>
+                <label class="flex flex-col gap-space-xs">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">Longitud</span>
+                  <input type="number" step="any" name="longitud" required th:value="${s.longitud()}" class="px-space-md py-space-xs rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+                </label>
+                <label class="flex flex-col gap-space-xs">
+                  <span class="font-label-sm text-label-sm text-on-surface-variant">Radio (m)</span>
+                  <input type="number" min="1" name="radioM" required th:value="${s.radioM()}" class="px-space-md py-space-xs rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+                </label>
+                <label class="flex items-center gap-space-xs mt-space-md">
+                  <input type="checkbox" name="activo" value="true" th:checked="${s.activo()}">
+                  <span class="font-body-sm text-body-sm text-on-surface">Activa</span>
+                </label>
+                <div class="col-span-2">
+                  <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-xs rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary">
+                    <span class="material-symbols-outlined text-[16px]">save</span>Guardar
+                  </button>
+                </div>
+              </form>
+            </details>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Llegadas -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">pin_drop</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Registros de llegada</h2>
+    </div>
+
+    <form method="get" th:action="@{/web/admin/ubicacion}" class="flex flex-wrap items-end gap-space-md">
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Empleado</span>
+        <select name="empleadoId" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+          <option value="">Todos</option>
+          <option th:each="e : ${empleados}" th:value="${e.empleadoId()}" th:text="${e.nombre()}"
+                  th:selected="${filtroEmpleadoId != null and filtroEmpleadoId == e.empleadoId()}">Nombre</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Desde</span>
+        <input type="date" name="desde" th:value="${filtroDesde}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+      </label>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Hasta</span>
+        <input type="date" name="hasta" th:value="${filtroHasta}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+      </label>
+      <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+        <span class="material-symbols-outlined text-[18px]">filter_alt</span>Filtrar
+      </button>
+    </form>
+
+    <p th:if="${#lists.isEmpty(llegadas)}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      No hay llegadas para estos filtros.
+    </p>
+    <div th:unless="${#lists.isEmpty(llegadas)}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider border-b border-outline-variant">
+            <th class="px-space-lg py-space-md font-semibold">Empleado</th>
+            <th class="px-space-lg py-space-md font-semibold">Fecha/hora</th>
+            <th class="px-space-lg py-space-md font-semibold">Zona</th>
+            <th class="px-space-lg py-space-md font-semibold">Distancia</th>
+            <th class="px-space-lg py-space-md font-semibold">Mapa</th>
+            <th class="px-space-lg py-space-md font-semibold text-right">—</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="l : ${llegadas}" class="border-b border-outline-variant last:border-0" th:classappend="${l.anulado()} ? 'opacity-50' : ''">
+            <td class="px-space-lg py-space-md font-body-md text-on-surface font-medium" th:text="${l.empleadoNombre()}">Nombre</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${l.fechaHoraTexto()}">fecha</td>
+            <td class="px-space-lg py-space-md">
+              <span th:if="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold" th:text="${l.zonaNombre()}">Zona</span>
+              <span th:unless="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold" th:text="${l.zonaNombre()}">Fuera</span>
+            </td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${l.distanciaTexto()}">—</td>
+            <td class="px-space-lg py-space-md">
+              <a th:href="${l.mapsUrl()}" target="_blank" rel="noopener" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold">
+                <span class="material-symbols-outlined text-[16px]">map</span>Ver
+              </a>
+            </td>
+            <td class="px-space-lg py-space-md text-right">
+              <span th:if="${l.anulado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-semibold">Anulada</span>
+              <details th:unless="${l.anulado()}" class="inline-block text-left">
+                <summary class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold cursor-pointer">
+                  <span class="material-symbols-outlined text-[16px]">block</span>Anular
+                </summary>
+                <form th:action="@{/web/admin/ubicacion/llegadas/{id}/anular(id=${l.id()})}" method="post" class="mt-space-sm flex items-center gap-space-sm bg-surface-container-low rounded-xl p-space-md">
+                  <input type="text" name="motivo" required maxlength="300" placeholder="motivo" class="px-space-md py-space-xs rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+                  <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold hover:brightness-110">Anular</button>
+                </form>
+              </details>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

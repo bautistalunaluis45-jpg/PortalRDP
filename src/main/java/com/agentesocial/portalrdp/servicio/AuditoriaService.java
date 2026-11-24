@@ -205,6 +205,65 @@ public class AuditoriaService {
                 .construir());
     }
 
+    /** Un admin fichó entrada/salida en nombre de un empleado. */
+    @Transactional
+    public void asistenciaFichajeAdmin(Long actorId, String actorCorreo, Long usuarioAfectadoId, String detalle) {
+        registrar(EventoAuditoria.de(TipoEventoAuditoria.ASISTENCIA_FICHAJE_ADMIN, reloj.instant())
+                .actor(actorId, actorCorreo)
+                .usuarioAfectado(usuarioAfectadoId)
+                .detalle(detalle)
+                .construir());
+    }
+
+    /** Un admin creó un registro de asistencia manual para un empleado. */
+    @Transactional
+    public void asistenciaRegistroManual(Long actorId, String actorCorreo, Long usuarioAfectadoId, String detalle) {
+        registrar(EventoAuditoria.de(TipoEventoAuditoria.ASISTENCIA_REGISTRO_MANUAL, reloj.instant())
+                .actor(actorId, actorCorreo)
+                .usuarioAfectado(usuarioAfectadoId)
+                .detalle(detalle)
+                .construir());
+    }
+
+    /** Un admin corrigió la entrada/salida de una jornada. */
+    @Transactional
+    public void asistenciaCorreccion(Long actorId, String actorCorreo, Long usuarioAfectadoId, String detalle) {
+        registrar(EventoAuditoria.de(TipoEventoAuditoria.ASISTENCIA_CORRECCION, reloj.instant())
+                .actor(actorId, actorCorreo)
+                .usuarioAfectado(usuarioAfectadoId)
+                .detalle(detalle)
+                .construir());
+    }
+
+    /** Un admin anuló una jornada. */
+    @Transactional
+    public void asistenciaAnulacion(Long actorId, String actorCorreo, Long usuarioAfectadoId, String detalle) {
+        registrar(EventoAuditoria.de(TipoEventoAuditoria.ASISTENCIA_ANULACION, reloj.instant())
+                .actor(actorId, actorCorreo)
+                .usuarioAfectado(usuarioAfectadoId)
+                .detalle(detalle)
+                .construir());
+    }
+
+    /** Un admin anuló un registro de llegada (check-in). */
+    @Transactional
+    public void asistenciaLlegadaAnulada(Long actorId, String actorCorreo, Long usuarioAfectadoId, String detalle) {
+        registrar(EventoAuditoria.de(TipoEventoAuditoria.ASISTENCIA_LLEGADA_ANULADA, reloj.instant())
+                .actor(actorId, actorCorreo)
+                .usuarioAfectado(usuarioAfectadoId)
+                .detalle(detalle)
+                .construir());
+    }
+
+    /** Cierre de un periodo de nómina (inmutable). */
+    @Transactional
+    public void nominaPeriodoCerrado(Long actorId, String actorCorreo, String detalle) {
+        registrar(EventoAuditoria.de(TipoEventoAuditoria.NOMINA_PERIODO_CERRADO, reloj.instant())
+                .actor(actorId, actorCorreo)
+                .detalle(detalle)
+                .construir());
+    }
+
     /** Cambio de la contraseña de una PC. Nunca se guarda la contraseña, solo el hecho. */
     @Transactional
     public void cambioPasswordPc(Long actorId, String actorCorreo, Long computadoraId) {

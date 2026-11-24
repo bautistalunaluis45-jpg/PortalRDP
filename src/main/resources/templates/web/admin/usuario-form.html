@@ -49,18 +49,24 @@
     <!-- Rol -->
     <div class="flex flex-col gap-space-md">
       <label class="font-label-md text-label-md text-on-surface font-semibold">Rol en el sistema <span class="text-error">*</span></label>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md" id="roles">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md" id="roles">
         <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="EMPLEADO">
           <input class="sr-only" type="radio" name="rol" value="EMPLEADO" checked>
           <span class="material-symbols-outlined text-[20px] text-primary mb-space-sm">person</span>
           <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Empleado</span>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">Accede a las PCs de su departamento y sus accesos temporales.</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">Accede a las PCs de su departamento, su asistencia y reportes.</span>
+        </label>
+        <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="MANAGER_DEPTO">
+          <input class="sr-only" type="radio" name="rol" value="MANAGER_DEPTO">
+          <span class="material-symbols-outlined text-[20px] text-tertiary mb-space-sm">groups</span>
+          <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Manager de departamento</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">OnTheClock como empleado; opera las PCs de su departamento (resumen, conectar, shadow).</span>
         </label>
         <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="MANAGER">
           <input class="sr-only" type="radio" name="rol" value="MANAGER">
           <span class="material-symbols-outlined text-[20px] text-secondary mb-space-sm">supervisor_account</span>
-          <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Manager</span>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">Global: ve y se conecta a las PCs de todos los departamentos.</span>
+          <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Manager global</span>
+          <span class="font-body-sm text-body-sm text-on-surface-variant">Administra todo OnTheClock (asistencia, reportes, ubicación, nómina) y las PCs de todos los departamentos.</span>
         </label>
         <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="ADMIN">
           <input class="sr-only" type="radio" name="rol" value="ADMIN">

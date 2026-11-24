@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Jornada', 'supervision', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-3xl w-full mx-auto flex flex-col gap-space-lg"
+     th:with="reg=${detalle.registro()}">
+
+  <a th:href="@{/web/admin/asistencia}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a asistencia
+  </a>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Resumen de la jornada -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl flex flex-col gap-space-md">
+    <div class="flex items-center justify-between">
+      <div class="flex flex-col">
+        <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${reg.empleadoNombre()}">Nombre</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="|Jornada #${reg.id()} · ${reg.origenTexto()}|">#1</span>
+      </div>
+      <span th:switch="${reg.estado()}" class="inline-flex items-center px-space-md py-space-xs rounded-full text-label-sm font-semibold"
+            th:classappend="${reg.estado() == 'ANULADA'} ? 'bg-error-container text-on-error-container' : (${reg.estado() == 'ABIERTA'} ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container-high text-on-surface-variant')">
+        <span th:case="'ANULADA'">Anulada</span>
+        <span th:case="'ABIERTA'">Abierta</span>
+        <span th:case="*">Cerrada</span>
+      </span>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter">
+      <div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Fecha</span><span class="font-body-md text-on-surface" th:text="${reg.fechaTexto()}">—</span></div>
+      <div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Entrada</span><span class="font-body-md text-on-surface" th:text="${reg.entradaTexto()}">—</span></div>
+      <div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Salida</span><span class="font-body-md text-on-surface" th:text="${reg.salidaTexto()}">—</span></div>
+      <div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Duración</span><span class="font-body-md text-on-surface font-semibold" th:text="${reg.duracionTexto()}">—</span></div>
+    </div>
+  </div>
+
+  <!-- Si está anulada -->
+  <div th:if="${reg.anulado()}" class="rounded-xl bg-error-container text-on-error-container px-space-lg py-space-md flex items-start gap-space-sm">
+    <span class="material-symbols-outlined text-[20px]">block</span>
+    <div class="flex flex-col">
+      <span class="font-body-md font-semibold">Jornada anulada</span>
+      <span class="font-body-sm text-body-sm" th:text="${detalle.motivoAnulacion()}">Motivo</span>
+    </div>
+  </div>
+
+  <!-- Acciones (solo si no está anulada) -->
+  <div th:unless="${reg.anulado()}" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter">
+    <!-- Corregir -->
+    <form th:action="@{/web/admin/asistencia/registro/{id}/corregir(id=${reg.id()})}" method="post"
+          class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col gap-space-md">
+      <h3 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+        <span class="material-symbols-outlined text-primary text-xl">edit_calendar</span>Corregir
+      </h3>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-md text-label-md text-on-surface-variant">Entrada</span>
+        <input type="datetime-local" name="entrada" required th:value="${detalle.entradaInput()}"
+               class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-md text-label-md text-on-surface-variant">Salida <span class="text-on-surface-variant/70">(vacío = dejar abierta)</span></span>
+        <input type="datetime-local" name="salida" th:value="${detalle.salidaInput()}"
+               class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-md text-label-md text-on-surface-variant">Motivo</span>
+        <input type="text" name="motivo" required maxlength="300" placeholder="motivo de la corrección"
+               class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <div>
+        <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+          <span class="material-symbols-outlined text-[18px]">save</span>Guardar corrección
+        </button>
+      </div>
+    </form>
+
+    <!-- Anular -->
+    <form th:action="@{/web/admin/asistencia/registro/{id}/anular(id=${reg.id()})}" method="post"
+          class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col gap-space-md">
+      <h3 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+        <span class="material-symbols-outlined text-error text-xl">block</span>Anular
+      </h3>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">La jornada se marca como anulada y deja de contar. No se borra.</p>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-md text-label-md text-on-surface-variant">Motivo</span>
+        <input type="text" name="motivo" required maxlength="300" placeholder="motivo de la anulación"
+               class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <div>
+        <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold shadow-sm hover:brightness-110">
+          <span class="material-symbols-outlined text-[18px]">block</span>Anular jornada
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Historial de correcciones -->
+  <div class="flex flex-col gap-space-md">
+    <h3 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+      <span class="material-symbols-outlined text-secondary text-xl">history</span>Historial de correcciones
+    </h3>
+    <p th:if="${#lists.isEmpty(detalle.correcciones())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Esta jornada no ha sido corregida.
+    </p>
+    <div th:unless="${#lists.isEmpty(detalle.correcciones())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="c : ${detalle.correcciones()}" class="px-space-lg py-space-md border-b border-outline-variant last:border-0 flex flex-col gap-space-xs">
+        <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${c.fechaTexto()}">fecha</span>
+        <span class="font-body-md text-on-surface">
+          <span class="text-on-surface-variant line-through" th:text="${c.anteriorTexto()}">antes</span>
+          <span class="mx-space-xs">→</span>
+          <span class="font-semibold" th:text="${c.nuevoTexto()}">después</span>
+        </span>
+        <span class="font-body-sm text-body-sm text-on-surface-variant" th:text="|Motivo: ${c.motivo()}|">motivo</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

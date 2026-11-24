@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Llegadas', 'llegadas', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-4xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">location_on</span><span>Registro de llegada</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Llegadas</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Marca tu llegada con tu ubicación actual.</p>
+  </div>
+
+  <!-- Desactivado -->
+  <div th:unless="${vista.permitido()}" class="flex items-center gap-space-sm bg-surface-container-high text-on-surface px-space-lg py-space-md rounded-xl">
+    <span class="material-symbols-outlined text-[20px] text-on-surface-variant">block</span>
+    <span class="font-body-sm text-body-sm">Los registros de llegada están desactivados por tu empresa.</span>
+  </div>
+
+  <!-- Registrar -->
+  <div th:if="${vista.permitido()}" class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl flex flex-col gap-space-md">
+    <div th:if="${vista.exigeSitio()}" class="flex items-center gap-space-sm bg-surface-container-high text-on-surface px-space-md py-space-sm rounded-lg">
+      <span class="material-symbols-outlined text-[18px] text-primary">info</span>
+      <span class="font-body-sm text-body-sm">Debes estar dentro de una zona de trabajo para registrar la llegada.</span>
+    </div>
+    <div th:unless="${#lists.isEmpty(vista.zonas())}" class="flex flex-wrap items-center gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Zonas:</span>
+      <span th:each="z : ${vista.zonas()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px] font-semibold" th:text="${z}">Zona</span>
+    </div>
+
+    <form id="form-llegada" th:action="@{/web/llegadas/registrar}" method="post" class="flex flex-col gap-space-md">
+      <input type="hidden" id="lat" name="latitud">
+      <input type="hidden" id="lon" name="longitud">
+      <input type="hidden" id="prec" name="precision">
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-md text-label-md text-on-surface-variant">Nota (opcional)</span>
+        <input type="text" name="nota" maxlength="300" placeholder="p. ej. llegué a la obra norte"
+               class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <div class="flex items-center gap-space-md">
+        <button type="button" id="btn-llegada" onclick="registrarLlegada()"
+                class="inline-flex items-center gap-space-sm px-margin-md py-space-md rounded-full bg-tertiary text-on-tertiary font-semibold shadow-sm hover:brightness-110 transition">
+          <span class="material-symbols-outlined">my_location</span>Registrar llegada
+        </button>
+        <span id="estado-geo" class="font-body-sm text-body-sm text-on-surface-variant"></span>
+      </div>
+    </form>
+  </div>
+
+  <!-- Mis llegadas -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">history</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Mis llegadas</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(vista.mias())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Aún no has registrado ninguna llegada.
+    </p>
+    <div th:unless="${#lists.isEmpty(vista.mias())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="l : ${vista.mias()}" class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0">
+        <div class="flex flex-col gap-space-xs">
+          <span class="font-body-md text-on-surface" th:text="${l.fechaHoraTexto()}">fecha</span>
+          <span th:if="${l.nota()}" class="font-body-sm text-body-sm text-on-surface-variant" th:text="${l.nota()}">nota</span>
+        </div>
+        <div class="flex items-center gap-space-md">
+          <span th:if="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold" th:text="${l.zonaNombre()}">Zona</span>
+          <span th:unless="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold" th:text="${l.zonaNombre()}">Fuera</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${l.distanciaTexto()}">— m</span>
+          <a th:href="${l.mapsUrl()}" target="_blank" rel="noopener" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold">
+            <span class="material-symbols-outlined text-[16px]">map</span>Mapa
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script th:inline="none">
+function registrarLlegada() {
+  var btn = document.getElementById('btn-llegada');
+  var st = document.getElementById('estado-geo');
+  if (!navigator.geolocation) { st.textContent = 'Tu navegador no soporta geolocalización.'; return; }
+  btn.disabled = true;
+  st.textContent = 'Obteniendo ubicación…';
+  navigator.geolocation.getCurrentPosition(function (pos) {
+    document.getElementById('lat').value = pos.coords.latitude;
+    document.getElementById('lon').value = pos.coords.longitude;
+    document.getElementById('prec').value = Math.round(pos.coords.accuracy || 0);
+    document.getElementById('form-llegada').submit();
+  }, function (err) {
+    btn.disabled = false;
+    st.textContent = 'No se pudo obtener la ubicación: ' + err.message;
+  }, { enableHighAccuracy: true, timeout: 10000 });
+}
+  </script>
+
+</div>
+</body>
+</html>

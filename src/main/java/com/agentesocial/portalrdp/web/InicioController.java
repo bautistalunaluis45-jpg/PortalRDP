@@ -16,7 +16,7 @@ public class InicioController {
         if (usuario != null && usuario.getRol() == Rol.ADMIN) {
             return "redirect:/web/admin/departamentos";
         }
-        if (usuario != null && usuario.getRol() == Rol.MANAGER) {
+        if (usuario != null && usuario.getRol().esManager()) {
             return "redirect:/web/manager/computadoras";
         }
         // Empleado: sus computadoras asignadas y accesos temporales.

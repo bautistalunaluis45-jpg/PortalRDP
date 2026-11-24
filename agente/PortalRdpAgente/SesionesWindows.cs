@@ -45,7 +45,16 @@ internal static class SesionesWindows
                 string? dominio = ConsultarTexto(servidor, info.SessionId, WTS_INFO_CLASS.WTSDomainName);
                 string usuarioCompleto = string.IsNullOrWhiteSpace(dominio) ? usuario! : $"{dominio}\\{usuario}";
                 string? ip = ConsultarIp(servidor, info.SessionId);
-                int idle = info.SessionId == sesionActual ? IdleSegundosSesionActual() : 0;
+                // Idle real por sesión vía WTSSessionInfoEx (LastInputTime). Windows solo
+                // entrega ese dato a quien llama como SYSTEM, que es justo el servicio; así
+                // obtenemos el idle de TODAS las sesiones, no solo la del proceso. Si fallara
+                // (p. ej. ejecución interactiva 'run' sin privilegios), se cae a GetLastInputInfo
+                // para la sesión propia.
+                int idle = IdleSegundos(servidor, info.SessionId);
+                if (idle == 0 && info.SessionId == sesionActual)
+                {
+                    idle = IdleSegundosSesionActual();
+                }
 
                 resultado.Add(new SesionReporte(
                     info.SessionId.ToString(), estado, usuarioCompleto, ip, idle));
@@ -99,6 +108,45 @@ internal static class SesionesWindows
         }
     }
 
+    /// <summary>
+    /// Segundos de inactividad de la sesión indicada, calculados desde WTSINFOEX
+    /// (CurrentTime - LastInputTime, en unidades FILETIME de 100 ns). Devuelve 0 si no
+    /// se puede determinar (sesión sin seguimiento de input, o llamador sin privilegios).
+    /// </summary>
+    private static int IdleSegundos(IntPtr servidor, int sesion)
+    {
+        if (!WTSQuerySessionInformation(servidor, sesion, WTS_INFO_CLASS.WTSSessionInfoEx,
+                out IntPtr buf, out int bytes) || buf == IntPtr.Zero || bytes <= 0)
+        {
+            return 0;
+        }
+        try
+        {
+            var infoEx = Marshal.PtrToStructure<WTSINFOEX>(buf);
+            if (infoEx.Level != 1)
+            {
+                return 0;
+            }
+            long last = infoEx.Data.LastInputTime;
+            long ahora = infoEx.Data.CurrentTime;
+            if (last <= 0 || ahora <= 0 || ahora < last)
+            {
+                return 0;
+            }
+            long seg = (ahora - last) / 10_000_000L; // FILETIME: 100 ns por tick
+            if (seg < 0) seg = 0;
+            return seg > int.MaxValue ? int.MaxValue : (int)seg;
+        }
+        catch
+        {
+            return 0; // marshalling defensivo: ante cualquier problema, idle 0
+        }
+        finally
+        {
+            WTSFreeMemory(buf);
+        }
+    }
+
     private static int IdleSegundosSesionActual()
     {
         var lii = new LASTINPUTINFO { cbSize = (uint)Marshal.SizeOf<LASTINPUTINFO>() };
@@ -120,7 +168,8 @@ internal static class SesionesWindows
         WTSUserName = 5,
         WTSDomainName = 7,
         WTSConnectState = 8,
-        WTSClientAddress = 14
+        WTSClientAddress = 14,
+        WTSSessionInfoEx = 25
     }
 
     private enum WTS_CONNECTSTATE_CLASS
@@ -158,6 +207,38 @@ internal static class SesionesWindows
     {
         public uint cbSize;
         public uint dwTime;
+    }
+
+    // WTSINFOEX / WTSINFOEX_LEVEL1 (devueltos por WTSQuerySessionInformation con
+    // WTSSessionInfoEx). Los LARGE_INTEGER van como long; las cadenas como arrays fijos de
+    // WCHAR (WINSTATIONNAME=32, USERNAME=20, DOMAINNAME=17, cada uno +1 por el terminador).
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WTSINFOEX
+    {
+        public int Level;
+        public WTSINFOEX_LEVEL1 Data;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct WTSINFOEX_LEVEL1
+    {
+        public int SessionId;
+        public int SessionState;
+        public int SessionFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 33)] public string WinStationName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 21)] public string UserName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 18)] public string DomainName;
+        public long LogonTime;
+        public long ConnectTime;
+        public long DisconnectTime;
+        public long LastInputTime;
+        public long CurrentTime;
+        public uint IncomingBytes;
+        public uint OutgoingBytes;
+        public uint IncomingFrames;
+        public uint OutgoingFrames;
+        public uint IncomingCompressedBytes;
+        public uint OutgoingCompressedBytes;
     }
 
     [DllImport("wtsapi32.dll", SetLastError = true)]

@@ -27,6 +27,11 @@ import com.agentesocial.portalrdp.repositorio.UsuarioRepository;
 public class UsuarioService {
 
     private static final Pattern CORREO = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
+    // IPv4 con octetos 0-255. El agente solo reporta IPv4 (WTSClientAddress, AF_INET); en el
+    // tailnet es la 100.x del dispositivo. No se restringe a 100.64.0.0/10 por si se usan otros
+    // rangos privados, pero el formato sí se valida.
+    private static final Pattern IPV4 = Pattern.compile(
+            "^((25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)$");
 
     private final UsuarioRepository usuarioRepository;
     private final DepartamentoRepository departamentoRepository;
@@ -62,6 +67,14 @@ public class UsuarioService {
     @Transactional(readOnly = true)
     public long computadorasEnDepartamento(Long departamentoId) {
         return departamentoId == null ? 0 : computadoraRepository.countByDepartamento_Id(departamentoId);
+    }
+
+    /** Nombre del departamento del usuario (para acotar al manager de departamento). */
+    @Transactional(readOnly = true)
+    public String departamentoNombreDe(Long usuarioId) {
+        return usuarioRepository.findById(usuarioId)
+                .map(u -> u.getDepartamento() != null ? u.getDepartamento().getNombre() : null)
+                .orElse(null);
     }
 
     public static String normalizarCorreo(String correo) {
@@ -182,6 +195,33 @@ public class UsuarioService {
     }
 
     /**
+     * Asigna (o limpia, si llega vacío) la IP de Tailscale del usuario. Esta IP permite atribuir
+     * una sesión RDP entrante a este empleado sin lanzar desde el portal (V20). Valida formato
+     * IPv4 y unicidad: ninguna otra cuenta puede tener la misma IP asignada.
+     */
+    @Transactional
+    public void asignarIpTailscale(Long id, String ip, Long actorId, String actorCorreo) {
+        Usuario usuario = cargar(id);
+        String limpia = limpiar(ip);
+        String nueva = StringUtils.hasText(limpia) ? limpia : null;
+        if (nueva != null && !IPV4.matcher(nueva).matches()) {
+            throw new ReglaNegocioException("La IP de Tailscale no tiene un formato IPv4 válido.");
+        }
+        if (nueva != null) {
+            usuarioRepository.findByIpTailscaleAndActivoTrue(nueva).ifPresent(otro -> {
+                if (!otro.getId().equals(id)) {
+                    throw new ReglaNegocioException(
+                            "Esa IP ya está asignada a otro usuario (" + otro.getCorreo() + ").");
+                }
+            });
+        }
+        String antes = usuario.getIpTailscale() == null ? "(sin IP)" : usuario.getIpTailscale();
+        usuario.setIpTailscale(nueva);
+        auditoriaService.cambioUsuario(actorId, actorCorreo, id,
+                "IP de Tailscale: [" + antes + "] -> [" + (nueva == null ? "(sin IP)" : nueva) + "]");
+    }
+
+    /**
      * Elimina DEFINITIVAMENTE un usuario y sus datos operativos asociados: preferencias,
      * accesos temporales (los suyos y los que otorgó a otros), lanzamientos y órdenes que
      * creó. Las sesiones de las PCs se conservan, pero pierden la atribución a este usuario.
@@ -222,7 +262,8 @@ public class UsuarioService {
 
     private static UsuarioVista aVista(Usuario u) {
         return new UsuarioVista(u.getId(), u.getNombre(), u.getCorreo(),
-                u.getDepartamento().getId(), u.getDepartamento().getNombre(), u.getRol(), u.isActivo());
+                u.getDepartamento().getId(), u.getDepartamento().getNombre(), u.getRol(), u.isActivo(),
+                u.getIpTailscale());
     }
 
     private static String limpiar(String valor) {

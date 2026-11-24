@@ -20,7 +20,13 @@ public enum TipoEventoAuditoria {
     CAMBIO_DEPARTAMENTO,
     CAMBIO_PASSWORD_PC,
     USUARIO_ELIMINADO,
-    COMPUTADORA_ELIMINADA;
+    COMPUTADORA_ELIMINADA,
+    ASISTENCIA_FICHAJE_ADMIN,
+    ASISTENCIA_REGISTRO_MANUAL,
+    ASISTENCIA_CORRECCION,
+    ASISTENCIA_ANULACION,
+    ASISTENCIA_LLEGADA_ANULADA,
+    NOMINA_PERIODO_CERRADO;
 
     /** Etiqueta legible para la interfaz. */
     public String etiqueta() {
@@ -41,6 +47,12 @@ public enum TipoEventoAuditoria {
             case CAMBIO_PASSWORD_PC -> "Cambio de contraseña de PC";
             case USUARIO_ELIMINADO -> "Usuario eliminado";
             case COMPUTADORA_ELIMINADA -> "Computadora eliminada";
+            case ASISTENCIA_FICHAJE_ADMIN -> "Fichaje por administrador";
+            case ASISTENCIA_REGISTRO_MANUAL -> "Registro de asistencia manual";
+            case ASISTENCIA_CORRECCION -> "Corrección de asistencia";
+            case ASISTENCIA_ANULACION -> "Anulación de asistencia";
+            case ASISTENCIA_LLEGADA_ANULADA -> "Anulación de llegada";
+            case NOMINA_PERIODO_CERRADO -> "Cierre de periodo de nómina";
         };
     }
 }

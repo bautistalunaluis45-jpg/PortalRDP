@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Supervisión', 'supervision', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">punch_clock</span><span>Administración</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Asistencia</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Resumen del día, actividad en vivo y gestión de jornadas.</p>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter">
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Empleados</span>
+      <span class="font-headline-lg text-headline-lg text-on-surface" th:text="${resumen.empleados()}">0</span>
+    </div>
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Trabajando ahora</span>
+      <span class="font-headline-lg text-headline-lg text-tertiary" th:text="${resumen.fichadosAhora()}">0</span>
+    </div>
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Jornadas hoy</span>
+      <span class="font-headline-lg text-headline-lg text-on-surface" th:text="${resumen.jornadasHoy()}">0</span>
+    </div>
+    <div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Horas hoy (cerradas)</span>
+      <span class="font-headline-lg text-headline-lg text-on-surface" th:text="${resumen.totalHoyTexto()}">0m</span>
+    </div>
+  </div>
+
+  <!-- En vivo -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="w-2 h-2 rounded-full bg-tertiary"></span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Trabajando ahora</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(enVivo)}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Nadie tiene una jornada abierta en este momento.
+    </p>
+    <div th:unless="${#lists.isEmpty(enVivo)}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="f : ${enVivo}" class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0">
+        <div class="flex flex-col">
+          <span class="font-body-md font-semibold text-on-surface" th:text="${f.nombre()}">Nombre</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${f.departamento()}">Dpto</span>
+        </div>
+        <div class="flex items-center gap-space-lg">
+          <span class="font-body-md text-on-surface-variant">desde <span class="font-semibold text-on-surface" th:text="${f.horaEntradaTexto()}">09:00</span></span>
+          <form th:action="@{/web/admin/asistencia/empleado/{id}/salir(id=${f.empleadoId()})}" method="post">
+            <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-error-container text-on-error-container font-label-md text-label-md font-semibold hover:brightness-105">
+              <span class="material-symbols-outlined text-[16px]">logout</span>Salida
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Roster -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-primary text-xl">groups</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Empleados</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(roster)}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Aún no hay empleados con asistencia registrada.
+    </p>
+    <div th:unless="${#lists.isEmpty(roster)}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider border-b border-outline-variant">
+            <th class="px-space-lg py-space-md font-semibold">Empleado</th>
+            <th class="px-space-lg py-space-md font-semibold">Departamento</th>
+            <th class="px-space-lg py-space-md font-semibold">Estado</th>
+            <th class="px-space-lg py-space-md font-semibold">Última entrada</th>
+            <th class="px-space-lg py-space-md font-semibold text-right">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${roster}" class="border-b border-outline-variant last:border-0">
+            <td class="px-space-lg py-space-md font-body-md text-on-surface font-medium" th:text="${r.nombre()}">Nombre</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${r.departamento()}">Dpto</td>
+            <td class="px-space-lg py-space-md">
+              <span th:if="${r.fichado()}" class="inline-flex items-center gap-space-xs px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">
+                <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>Trabajando
+              </span>
+              <span th:unless="${r.fichado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Fuera</span>
+            </td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${r.ultimaEntradaTexto()}">—</td>
+            <td class="px-space-lg py-space-md text-right">
+              <form th:if="${r.fichado()}" th:action="@{/web/admin/asistencia/empleado/{id}/salir(id=${r.empleadoId()})}" method="post" class="inline">
+                <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-error-container text-on-error-container font-label-md text-label-md font-semibold hover:brightness-105">
+                  <span class="material-symbols-outlined text-[16px]">logout</span>Salida
+                </button>
+              </form>
+              <form th:unless="${r.fichado()}" th:action="@{/web/admin/asistencia/empleado/{id}/entrar(id=${r.empleadoId()})}" method="post" class="inline">
+                <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-tertiary-container text-on-tertiary-container font-label-md text-label-md font-semibold hover:brightness-105">
+                  <span class="material-symbols-outlined text-[16px]">login</span>Entrada
+                </button>
+              </form>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Registro manual -->
+  <details class="rounded-xl bg-surface-container-lowest shadow-sm">
+    <summary class="flex items-center gap-space-sm px-space-lg py-space-md cursor-pointer font-headline-sm text-headline-sm text-on-surface">
+      <span class="material-symbols-outlined text-primary text-xl">note_add</span>Añadir registro manual
+    </summary>
+    <form th:action="@{/web/admin/asistencia/registro-manual}" method="post" class="flex flex-col gap-space-md px-space-lg pb-space-lg">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Empleado</span>
+          <select name="empleadoId" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+            <option value="">Selecciona…</option>
+            <option th:each="e : ${empleados}" th:value="${e.empleadoId()}" th:text="${e.nombre()}">Nombre</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Motivo</span>
+          <input type="text" name="motivo" required maxlength="300" placeholder="p. ej. olvidó fichar"
+                 class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Entrada</span>
+          <input type="datetime-local" name="entrada" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        </label>
+        <label class="flex flex-col gap-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant">Salida</span>
+          <input type="datetime-local" name="salida" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+        </label>
+      </div>
+      <div>
+        <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+          <span class="material-symbols-outlined text-[18px]">save</span>Guardar registro
+        </button>
+      </div>
+    </form>
+  </details>
+
+  <!-- Registros -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">list_alt</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Registros</h2>
+    </div>
+
+    <!-- Filtros -->
+    <form method="get" th:action="@{/web/admin/asistencia}" class="flex flex-wrap items-end gap-space-md">
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Empleado</span>
+        <select name="empleadoId" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+          <option value="">Todos</option>
+          <option th:each="e : ${empleados}" th:value="${e.empleadoId()}" th:text="${e.nombre()}"
+                  th:selected="${filtroEmpleadoId != null and filtroEmpleadoId == e.empleadoId()}">Nombre</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Desde</span>
+        <input type="date" name="desde" th:value="${filtroDesde}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+      </label>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Hasta</span>
+        <input type="date" name="hasta" th:value="${filtroHasta}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+      </label>
+      <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+        <span class="material-symbols-outlined text-[18px]">filter_alt</span>Filtrar
+      </button>
+    </form>
+
+    <p th:if="${#lists.isEmpty(registros.filas())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      No hay registros para estos filtros.
+    </p>
+    <div th:unless="${#lists.isEmpty(registros.filas())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider border-b border-outline-variant">
+            <th class="px-space-lg py-space-md font-semibold">Empleado</th>
+            <th class="px-space-lg py-space-md font-semibold">Fecha</th>
+            <th class="px-space-lg py-space-md font-semibold">Entrada</th>
+            <th class="px-space-lg py-space-md font-semibold">Salida</th>
+            <th class="px-space-lg py-space-md font-semibold">Duración</th>
+            <th class="px-space-lg py-space-md font-semibold">Estado</th>
+            <th class="px-space-lg py-space-md font-semibold">Origen</th>
+            <th class="px-space-lg py-space-md font-semibold text-right">—</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="r : ${registros.filas()}" class="border-b border-outline-variant last:border-0">
+            <td class="px-space-lg py-space-md font-body-md text-on-surface font-medium" th:text="${r.empleadoNombre()}">Nombre</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${r.fechaTexto()}">01/01/2026</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${r.entradaTexto()}">09:00</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${r.salidaTexto()}">—</td>
+            <td class="px-space-lg py-space-md font-body-md text-on-surface font-semibold" th:text="${r.duracionTexto()}">—</td>
+            <td class="px-space-lg py-space-md">
+              <span th:switch="${r.estado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full text-[11px] font-semibold"
+                    th:classappend="${r.estado() == 'ANULADA'} ? 'bg-error-container text-on-error-container' : (${r.estado() == 'ABIERTA'} ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container-high text-on-surface-variant')">
+                <span th:case="'ANULADA'">Anulada</span>
+                <span th:case="'ABIERTA'">Abierta</span>
+                <span th:case="*">Cerrada</span>
+              </span>
+            </td>
+            <td class="px-space-lg py-space-md font-body-sm text-body-sm text-on-surface-variant" th:text="${r.origenTexto()}">Empleado</td>
+            <td class="px-space-lg py-space-md text-right">
+              <a th:href="@{/web/admin/asistencia/registro/{id}(id=${r.id()})}"
+                 class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+                <span class="material-symbols-outlined text-[16px]">edit</span>Gestionar
+                <span th:if="${r.numCorrecciones() > 0}" class="ml-space-xs px-space-xs rounded-full bg-primary-container text-on-primary text-[10px]" th:text="${r.numCorrecciones()}">1</span>
+              </a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginación -->
+    <div th:if="${registros.totalPaginas() > 1}" class="flex items-center justify-between font-label-md text-label-md text-on-surface-variant">
+      <span th:text="|Página ${registros.pagina() + 1} de ${registros.totalPaginas()} · ${registros.total()} registros|">Página</span>
+      <div class="flex items-center gap-space-sm">
+        <a th:if="${registros.pagina() > 0}"
+           th:href="@{/web/admin/asistencia(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta},pagina=${registros.pagina() - 1})}"
+           class="px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-semibold">Anterior</a>
+        <a th:if="${registros.pagina() + 1 < registros.totalPaginas()}"
+           th:href="@{/web/admin/asistencia(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta},pagina=${registros.pagina() + 1})}"
+           class="px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-semibold">Siguiente</a>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

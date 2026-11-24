@@ -22,8 +22,11 @@ public class SeguridadWebConfig {
                 .authorizeHttpRequests(reglas -> reglas
                         .requestMatchers("/login", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
                         .requestMatchers("/descargas/**").permitAll()
+                        .requestMatchers("/web/admin/asistencia/**", "/web/admin/reportes/**",
+                                "/web/admin/ubicacion/**", "/web/admin/nomina/**").hasAnyRole("ADMIN", "MANAGER")
                         .requestMatchers("/web/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/web/manager/**", "/web/resumen").hasAnyRole("MANAGER", "ADMIN")
+                        .requestMatchers("/web/manager/**", "/web/resumen")
+                                .hasAnyRole("MANAGER", "MANAGER_DEPTO", "ADMIN")
                         .anyRequest().authenticated())
                 .oauth2Login(login -> login
                         .loginPage("/login")
