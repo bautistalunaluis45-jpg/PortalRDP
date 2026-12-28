@@ -75,7 +75,7 @@
           </h2>
         </div>
         <div class="p-space-lg flex flex-col gap-space-md">
-          <div th:if="${#lists.isEmpty(r.sinConexionPcs())} and (${usuario.rol.name() != 'ADMIN'} or ${#lists.isEmpty(r.sinCredencialPcs())})"
+          <div th:if="${#lists.isEmpty(r.sinConexionPcs())} and (${!usuario.tieneAcceso(T(com.agentesocial.portalrdp.dominio.Modulo).ACCESO_REMOTO, T(com.agentesocial.portalrdp.dominio.NivelAcceso).ADMIN_GLOBAL)} or ${#lists.isEmpty(r.sinCredencialPcs())})"
                class="text-on-surface-variant font-body-sm text-body-sm flex items-center gap-space-sm">
             <span class="material-symbols-outlined text-[18px] text-tertiary">check_circle</span>Todo en orden.
           </div>
@@ -88,7 +88,7 @@
             </div>
           </div>
           <!-- Sin credencial: solo admin -->
-          <div th:if="${usuario.rol.name() == 'ADMIN' and !#lists.isEmpty(r.sinCredencialPcs())}" class="flex flex-col gap-space-xs">
+          <div th:if="${usuario.tieneAcceso(T(com.agentesocial.portalrdp.dominio.Modulo).ACCESO_REMOTO, T(com.agentesocial.portalrdp.dominio.NivelAcceso).ADMIN_GLOBAL) and !#lists.isEmpty(r.sinCredencialPcs())}" class="flex flex-col gap-space-xs">
             <span class="font-label-sm text-label-sm uppercase tracking-wider text-error" th:text="|Sin contraseña (${#lists.size(r.sinCredencialPcs())})|">Sin contraseña</span>
             <div th:each="p : ${r.sinCredencialPcs()}" class="flex items-center gap-space-sm font-body-sm text-body-sm text-on-surface">
               <span class="material-symbols-outlined text-[16px] text-error shrink-0">key_off</span>

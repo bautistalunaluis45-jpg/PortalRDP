@@ -30,7 +30,6 @@ import com.agentesocial.portalrdp.dominio.Departamento;
 import com.agentesocial.portalrdp.dominio.Empleado;
 import com.agentesocial.portalrdp.dominio.OrigenRegistro;
 import com.agentesocial.portalrdp.dominio.RegistroTiempo;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.TarifaEmpleado;
 import com.agentesocial.portalrdp.dominio.TipoTarifa;
 import com.agentesocial.portalrdp.dominio.Usuario;
@@ -56,6 +55,8 @@ class NominaServiceTest {
     @Mock
     private RegistroTiempoRepository registroRepository;
     @Mock
+    private com.agentesocial.portalrdp.repositorio.MovimientoVacacionesRepository movimientoRepository;
+    @Mock
     private TarifaEmpleadoRepository tarifaRepository;
     @Mock
     private CierrePeriodoRepository cierreRepository;
@@ -74,12 +75,12 @@ class NominaServiceTest {
         propiedades.setPeriodoDias(14);
         propiedades.setMonedaPorDefecto("MXN");
         propiedades.setZonaHorariaPorDefecto("America/Mexico_City");
-        servicio = new NominaService(empleadoRepository, registroRepository, tarifaRepository,
+        servicio = new NominaService(empleadoRepository, registroRepository, movimientoRepository, tarifaRepository,
                 cierreRepository, pagoRepository, auditoriaService, propiedades,
                 Clock.fixed(AHORA, ZoneOffset.UTC));
         Departamento dep = new Departamento("Soporte", "SOP", null);
         ReflectionTestUtils.setField(dep, "id", 10L);
-        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep, Rol.EMPLEADO);
+        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep);
         ReflectionTestUtils.setField(usuario, "id", 1L);
         empleado = new Empleado(usuario, "America/Mexico_City", LocalDate.of(2026, 1, 1));
         ReflectionTestUtils.setField(empleado, "id", 7L);
@@ -263,5 +264,18 @@ class NominaServiceTest {
 
         assertThat(e.cerrado()).isTrue();
         assertThat(e.generadoTexto()).isEqualTo("$200.00 MXN");
+    }
+
+    @Test
+    void neutralizaCeldasConFormulaEnElCsv() {
+        // CSV injection: una celda que empieza por = + - @ (o tab/CR) se antepone con '.
+        assertThat(NominaService.neutralizarFormula("=HYPERLINK(\"http://x\")")).startsWith("'=");
+        assertThat(NominaService.neutralizarFormula("+1")).isEqualTo("'+1");
+        assertThat(NominaService.neutralizarFormula("-5")).isEqualTo("'-5");
+        assertThat(NominaService.neutralizarFormula("@foo")).isEqualTo("'@foo");
+        assertThat(NominaService.neutralizarFormula("\tx")).isEqualTo("'\tx");
+        // Texto normal no se toca.
+        assertThat(NominaService.neutralizarFormula("Ana Pérez")).isEqualTo("Ana Pérez");
+        assertThat(NominaService.neutralizarFormula("")).isEqualTo("");
     }
 }

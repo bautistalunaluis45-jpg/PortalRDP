@@ -19,15 +19,7 @@ public class SeguridadWebConfig {
     @Order(2)
     SecurityFilterChain cadenaWeb(HttpSecurity http, OidcUsuarioService oidcUsuarioService) throws Exception {
         http
-                .authorizeHttpRequests(reglas -> reglas
-                        .requestMatchers("/login", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
-                        .requestMatchers("/descargas/**").permitAll()
-                        .requestMatchers("/web/admin/asistencia/**", "/web/admin/reportes/**",
-                                "/web/admin/ubicacion/**", "/web/admin/nomina/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/web/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/web/manager/**", "/web/resumen")
-                                .hasAnyRole("MANAGER", "MANAGER_DEPTO", "ADMIN")
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(reglas -> AutorizacionWeb.configurar(reglas, "/login"))
                 .oauth2Login(login -> login
                         .loginPage("/login")
                         .userInfoEndpoint(info -> info.oidcUserService(oidcUsuarioService))

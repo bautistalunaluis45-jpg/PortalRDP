@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Tarifas', 'tarifas', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-4xl w-full mx-auto flex flex-col gap-space-lg">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">sell</span><span>OnTheClock · Nómina</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Tarifas de empleados</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Elige un empleado para ver y editar su tarifa (por hora o quincenal).</p>
+  </div>
+
+  <!-- Lista de empleados -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+    <a th:each="f : ${filas}" th:href="@{/web/admin/nomina/empleado/{id}(id=${f.empleadoId()})}"
+       class="flex items-center gap-gutter-lg px-space-lg py-space-md border-b border-outline-variant last:border-0 hover:bg-surface-container-low transition group">
+      <span class="w-10 h-10 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px]">person</span>
+      </span>
+      <div class="flex flex-col leading-tight min-w-0 flex-1">
+        <span class="font-body-md font-semibold text-on-surface truncate" th:text="${f.nombre()}">Empleado</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${f.departamento()}">Departamento</span>
+      </div>
+      <span th:if="${f.sinTarifa()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-semibold shrink-0">Sin tarifa</span>
+      <span th:unless="${f.sinTarifa()}" class="font-headline-sm text-headline-sm text-on-surface font-semibold shrink-0 text-right" th:text="${f.tarifaActualTexto()}">$0.00/h</span>
+      <span class="material-symbols-outlined text-[20px] text-on-surface-variant group-hover:text-primary shrink-0">chevron_right</span>
+    </a>
+  </div>
+
+  <p class="font-label-sm text-label-sm text-on-surface-variant">
+    ¿Buscas el cálculo de pago por periodo? Ve a
+    <a th:href="@{/web/admin/nomina}" class="text-primary font-semibold hover:underline">Nómina</a>.
+  </p>
+
+</div>
+</body>
+</html>

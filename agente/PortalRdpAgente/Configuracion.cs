@@ -1,12 +1,11 @@
 using System.Text.Json;
+using Microsoft.Win32;
 
 namespace PortalRdpAgente;
 
 /// <summary>
-/// Configuración del agente (servicio de Windows). Se guarda a NIVEL DE MÁQUINA en
-/// C:\ProgramData\PortalRdpAgente\config.json para que el servicio (cuenta LocalSystem)
-/// la lea sin depender del perfil de ningún usuario. El arranque con Windows ya no se
-/// gestiona aquí: lo hace el propio servicio (start=auto), ver <see cref="ServicioInstalador"/>.
+/// Configuración del agente, guardada en %APPDATA%\PortalRdpAgente\config.json.
+/// También gestiona el arranque con Windows (clave Run del usuario, sin admin).
 /// </summary>
 internal sealed class Configuracion
 {
@@ -14,14 +13,13 @@ internal sealed class Configuracion
     public string Token { get; set; } = "";
     public int IntervaloSegundos { get; set; } = 30;
 
-    /// <summary>Nombre del servicio de Windows (clave en el SCM).</summary>
-    public const string NombreServicio = "PortalRdpAgente";
+    private const string ClaveRun = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string NombreApp = "PortalRdpAgente";
 
     private static string Carpeta =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "PortalRdpAgente");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PortalRdpAgente");
 
-    public static string RutaConfig => Path.Combine(Carpeta, "config.json");
-    public static string RutaLog => Path.Combine(Carpeta, "agente.log");
+    private static string RutaConfig => Path.Combine(Carpeta, "config.json");
 
     public static Configuracion Cargar()
     {
@@ -29,7 +27,8 @@ internal sealed class Configuracion
         {
             if (File.Exists(RutaConfig))
             {
-                var cfg = JsonSerializer.Deserialize<Configuracion>(File.ReadAllText(RutaConfig));
+                var json = File.ReadAllText(RutaConfig);
+                var cfg = JsonSerializer.Deserialize<Configuracion>(json);
                 if (cfg != null)
                 {
                     if (cfg.IntervaloSegundos < 10) cfg.IntervaloSegundos = 30;
@@ -39,7 +38,7 @@ internal sealed class Configuracion
         }
         catch
         {
-            // config corrupta o ilegible: se usa una vacía (el servicio registrará "sin configurar")
+            // config corrupta: se usa una nueva
         }
         return new Configuracion();
     }
@@ -47,8 +46,31 @@ internal sealed class Configuracion
     public void Guardar()
     {
         Directory.CreateDirectory(Carpeta);
-        File.WriteAllText(RutaConfig, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(RutaConfig, json);
     }
 
     public bool EstaConfigurado => !string.IsNullOrWhiteSpace(PortalUrl) && !string.IsNullOrWhiteSpace(Token);
+
+    // --- Arranque con Windows (por usuario, sin privilegios de administrador) ---
+
+    public static bool ArranqueActivo()
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(ClaveRun, false);
+        return k?.GetValue(NombreApp) != null;
+    }
+
+    public static void ConfigurarArranque(bool activar)
+    {
+        using var k = Registry.CurrentUser.OpenSubKey(ClaveRun, true)
+                      ?? Registry.CurrentUser.CreateSubKey(ClaveRun);
+        if (activar)
+        {
+            k!.SetValue(NombreApp, $"\"{Application.ExecutablePath}\"");
+        }
+        else
+        {
+            k!.DeleteValue(NombreApp, false);
+        }
+    }
 }

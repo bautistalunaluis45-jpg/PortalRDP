@@ -44,16 +44,16 @@
     <div th:insert="~{:: volver}"></div>
   </div>
 
-  <!-- Enlace de regreso según rol -->
+  <!-- Enlace de regreso según los accesos del usuario -->
   <div th:fragment="volver" class="pt-space-md">
-    <a th:if="${usuario.rol.name() == 'EMPLEADO'}" th:href="@{/web/mis-computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
+    <a th:if="${usuario.puedeAccesoRemotoGlobal()}" th:href="@{/web/admin/computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
+      <span class="material-symbols-outlined text-[16px]">arrow_back</span>Volver a computadoras
+    </a>
+    <a th:if="${usuario.puedeAccesoRemotoAdmin() and !usuario.puedeAccesoRemotoGlobal()}" th:href="@{/web/manager/computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
+      <span class="material-symbols-outlined text-[16px]">arrow_back</span>Volver a computadoras
+    </a>
+    <a th:if="${!usuario.puedeAccesoRemotoAdmin()}" th:href="@{/web/mis-computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
       <span class="material-symbols-outlined text-[16px]">arrow_back</span>Volver a mis computadoras
-    </a>
-    <a th:if="${usuario.rol.name() == 'MANAGER'}" th:href="@{/web/manager/computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
-      <span class="material-symbols-outlined text-[16px]">arrow_back</span>Volver a computadoras
-    </a>
-    <a th:if="${usuario.rol.name() == 'ADMIN'}" th:href="@{/web/admin/computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
-      <span class="material-symbols-outlined text-[16px]">arrow_back</span>Volver a computadoras
     </a>
   </div>
 

@@ -25,10 +25,8 @@
   </div>
 
   <div th:fragment="volver" class="pt-space-md">
-    <a th:if="${usuario.rol.name() == 'MANAGER'}" th:href="@{/web/manager/computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
-      <span class="material-symbols-outlined text-[16px]">arrow_back</span>Volver a computadoras
-    </a>
-    <a th:if="${usuario.rol.name() == 'ADMIN'}" th:href="@{/web/admin/computadoras}" class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
+    <a th:href="${usuario.puedeAccesoRemotoGlobal()} ? @{/web/admin/computadoras} : @{/web/manager/computadoras}"
+       class="inline-flex items-center gap-space-xs font-label-md text-label-md text-on-surface-variant hover:text-on-surface">
       <span class="material-symbols-outlined text-[16px]">arrow_back</span>Volver a computadoras
     </a>
   </div>

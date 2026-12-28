@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Finanzas', 'finanzas-resumen', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">payments</span><span>Finanzas · Gasto de la empresa</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Resumen de costos</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">
+      Mano de obra y suscripciones unificadas. Base anualizada del año <span th:text="${vista.anio()}">2026</span>.
+    </p>
+  </div>
+
+  <!-- Gasto total anualizado -->
+  <div class="rounded-xl bg-gradient-to-br from-primary to-primary-container text-on-primary shadow-sm p-margin-md flex flex-col gap-space-sm">
+    <span class="font-label-sm text-label-sm uppercase tracking-wide opacity-90">Gasto anualizado total (estimado)</span>
+    <span class="font-headline-lg text-[40px] leading-none font-bold" th:text="${vista.totalAnualTexto()}">$0.00</span>
+    <!-- Reparto mano de obra vs software -->
+    <div class="mt-space-sm w-full h-3 rounded-full bg-on-primary/20 overflow-hidden flex">
+      <div class="h-full bg-on-primary/90" th:style="'width:' + ${vista.laborPct()} + '%'" title="Mano de obra"></div>
+      <div class="h-full bg-tertiary-fixed-dim" th:style="'width:' + ${vista.softwarePct()} + '%'" title="Suscripciones"></div>
+    </div>
+    <div class="flex items-center gap-gutter-lg font-label-sm text-label-sm opacity-90">
+      <span>Mano de obra <span class="font-semibold" th:text="${vista.laborPct()} + '%'">0%</span></span>
+      <span>Software <span class="font-semibold" th:text="${vista.softwarePct()} + '%'">0%</span></span>
+    </div>
+  </div>
+
+  <!-- Tarjetas -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-space-md">
+    <a th:href="@{/web/finanzas/mano-obra}" class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs hover:shadow-md transition">
+      <div class="flex items-center gap-space-sm text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]">groups</span>
+        <span class="font-label-sm text-label-sm uppercase tracking-wide">Mano de obra</span>
+      </div>
+      <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${vista.laborAnioTexto()}">$0.00</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant">año a la fecha · anualizado <span class="font-semibold text-on-surface" th:text="${vista.laborAnualizadoTexto()}">$0.00</span></span>
+      <span class="font-label-sm text-label-sm text-primary mt-space-xs">Ver detalle →</span>
+    </a>
+    <a th:href="@{/web/suscripciones}" class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs hover:shadow-md transition">
+      <div class="flex items-center gap-space-sm text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]">subscriptions</span>
+        <span class="font-label-sm text-label-sm uppercase tracking-wide">Suscripciones</span>
+      </div>
+      <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${vista.suscripcionesMensualTexto()}">$0.00</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant">al mes · anualizado <span class="font-semibold text-on-surface" th:text="${vista.suscripcionesAnualTexto()}">$0.00</span></span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${vista.suscripcionesActivas()} + ' suscripción(es) activa(s)'">0 activas</span>
+    </a>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <div class="flex items-center gap-space-sm text-on-surface-variant">
+        <span class="material-symbols-outlined text-[20px]">running_with_errors</span>
+        <span class="font-label-sm text-label-sm uppercase tracking-wide">Desperdicio en licencias</span>
+      </div>
+      <span class="font-headline-sm text-headline-sm text-error font-semibold" th:text="${vista.desperdicioMensualTexto()}">$0.00</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant">al mes en asientos sin usar</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

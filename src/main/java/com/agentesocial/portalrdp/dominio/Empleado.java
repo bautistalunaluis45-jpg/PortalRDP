@@ -36,10 +36,6 @@ public class Empleado {
     @Column(name = "zona_horaria", nullable = false, length = 60)
     private String zonaHoraria;
 
-    /** Limite de minutos trabajables por dia. Nulo = usa el valor global de configuracion. */
-    @Column(name = "limite_diario_min")
-    private Integer limiteDiarioMin;
-
     @Column(name = "fecha_alta", nullable = false)
     private LocalDate fechaAlta;
 
@@ -79,14 +75,6 @@ public class Empleado {
 
     public void setZonaHoraria(String zonaHoraria) {
         this.zonaHoraria = zonaHoraria;
-    }
-
-    public Integer getLimiteDiarioMin() {
-        return limiteDiarioMin;
-    }
-
-    public void setLimiteDiarioMin(Integer limiteDiarioMin) {
-        this.limiteDiarioMin = limiteDiarioMin;
     }
 
     public LocalDate getFechaAlta() {

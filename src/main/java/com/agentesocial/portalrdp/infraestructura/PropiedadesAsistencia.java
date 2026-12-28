@@ -15,9 +15,6 @@ public class PropiedadesAsistencia {
     /** Zona horaria por defecto al provisionar un empleado nuevo (Salt Lake City, Utah). */
     private String zonaHorariaPorDefecto = "America/Denver";
 
-    /** Limite de minutos por dia por defecto. 0 = sin limite. */
-    private int limiteDiarioMinPorDefecto = 0;
-
     /** Si la empresa pide reporte diario de los dias trabajados (fase C). */
     private boolean requerirReporteDiario = false;
 
@@ -44,13 +41,6 @@ public class PropiedadesAsistencia {
         this.zonaHorariaPorDefecto = zonaHorariaPorDefecto;
     }
 
-    public int getLimiteDiarioMinPorDefecto() {
-        return limiteDiarioMinPorDefecto;
-    }
-
-    public void setLimiteDiarioMinPorDefecto(int limiteDiarioMinPorDefecto) {
-        this.limiteDiarioMinPorDefecto = limiteDiarioMinPorDefecto;
-    }
 
     public boolean isRequerirReporteDiario() {
         return requerirReporteDiario;

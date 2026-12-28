@@ -12,7 +12,6 @@ import com.agentesocial.portalrdp.dominio.Computadora;
 import com.agentesocial.portalrdp.dominio.EstadoSesion;
 import com.agentesocial.portalrdp.dominio.Lanzamiento;
 import com.agentesocial.portalrdp.dominio.EstadoLanzamiento;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.SesionRdp;
 import com.agentesocial.portalrdp.dominio.TipoLanzamiento;
 import com.agentesocial.portalrdp.dominio.Usuario;
@@ -70,7 +69,7 @@ public class LanzamientoService {
     }
 
     @Transactional
-    public EmisionLanzamiento emitir(Long actorId, String actorCorreo, Rol actorRol,
+    public EmisionLanzamiento emitir(Long actorId, String actorCorreo, boolean actorEsEmpleado,
                                      Long computadoraId, TipoLanzamiento tipo, String ipOrigen) {
         Computadora c = computadoraRepository.findById(computadoraId).orElse(null);
         if (c == null) {
@@ -88,7 +87,7 @@ public class LanzamientoService {
         String idSesionObjetivo = null;
 
         if (tipo == TipoLanzamiento.CONECTAR) {
-            if (actorRol == Rol.EMPLEADO) {
+            if (actorEsEmpleado) {
                 if (!visibilidadService.puedeVer(actorId, computadoraId)) {
                     auditarRechazo(tipo, actorId, actorCorreo, computadoraId, ipOrigen, "sin visibilidad sobre la PC");
                     return EmisionLanzamiento.rechazo("No tienes acceso a esta computadora.");
@@ -108,7 +107,7 @@ public class LanzamientoService {
                 return EmisionLanzamiento.rechazo("La PC no tiene contraseña configurada; no se puede lanzar.");
             }
         } else { // SHADOW
-            if (actorRol == Rol.EMPLEADO) {
+            if (actorEsEmpleado) {
                 auditarRechazo(tipo, actorId, actorCorreo, computadoraId, ipOrigen, "un empleado no puede supervisar");
                 return EmisionLanzamiento.rechazo("Solo manager o administrador pueden supervisar (shadow).");
             }

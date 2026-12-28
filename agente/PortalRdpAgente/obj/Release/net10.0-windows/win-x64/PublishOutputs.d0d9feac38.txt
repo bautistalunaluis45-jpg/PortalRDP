@@ -1,2 +1,0 @@
-/src/PortalRdpAgente/publicado/PortalRdpAgente.pdb
-/src/PortalRdpAgente/publicado/PortalRdpAgente.exe

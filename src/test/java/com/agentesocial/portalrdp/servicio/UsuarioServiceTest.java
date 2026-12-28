@@ -10,7 +10,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -19,7 +21,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import com.agentesocial.portalrdp.dominio.Departamento;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.excepcion.AccesoDenegadoException;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
@@ -38,6 +39,10 @@ class UsuarioServiceTest {
     @Mock
     private AuditoriaService auditoriaService;
     @Mock
+    private EmpleadoService empleadoService;
+    @Mock
+    private AccesoModuloService accesoModuloService;
+    @Mock
     private com.agentesocial.portalrdp.repositorio.PreferenciasRdpRepository preferenciasRdpRepository;
     @Mock
     private com.agentesocial.portalrdp.repositorio.AccesoTemporalRepository accesoTemporalRepository;
@@ -50,12 +55,12 @@ class UsuarioServiceTest {
 
     private UsuarioService servicio() {
         return new UsuarioService(usuarioRepository, departamentoRepository, computadoraRepository, auditoriaService,
-                preferenciasRdpRepository, accesoTemporalRepository, lanzamientoRepository, ordenAgenteRepository,
-                sesionRdpRepository);
+                empleadoService, accesoModuloService, preferenciasRdpRepository, accesoTemporalRepository,
+                lanzamientoRepository, ordenAgenteRepository, sesionRdpRepository);
     }
 
     private Usuario usuarioActivo() {
-        Usuario u = new Usuario("Ana", "ana@healthcarepi.com", null, Rol.EMPLEADO);
+        Usuario u = new Usuario("Ana", "ana@healthcarepi.com", null);
         u.setActivo(true);
         return u;
     }
@@ -105,27 +110,31 @@ class UsuarioServiceTest {
         when(usuarioRepository.findByCorreo("ana@healthcarepi.com")).thenReturn(Optional.empty());
         when(departamentoRepository.findById(10L))
                 .thenReturn(Optional.of(new Departamento("Soporte", "SOP", null)));
+        when(accesoModuloService.autoridadesDe(any())).thenReturn(Set.of());
 
-        servicio().crear("Ana López", "ANA@healthcarepi.com", 10L, Rol.EMPLEADO, 1L, "admin@x.com");
+        servicio().crear("Ana López", "ANA@healthcarepi.com", 10L,
+                List.of("ONTHECLOCK:EMPLEADO"), 1L, "admin@x.com");
 
         verify(usuarioRepository).save(any(Usuario.class));
+        verify(empleadoService).crearPara(any(Usuario.class));
+        verify(accesoModuloService).reemplazar(any(Usuario.class), eq(List.of("ONTHECLOCK:EMPLEADO")));
         verify(auditoriaService).cambioUsuario(eq(1L), eq("admin@x.com"), any(), anyString());
     }
 
     @Test
     void crearRechazaCorreoDuplicado() {
-        Usuario existente = new Usuario("Otra", "ana@healthcarepi.com", null, Rol.EMPLEADO);
+        Usuario existente = new Usuario("Otra", "ana@healthcarepi.com", null);
         existente.setActivo(true);
         when(usuarioRepository.findByCorreo("ana@healthcarepi.com")).thenReturn(Optional.of(existente));
 
-        assertThatThrownBy(() -> servicio().crear("Ana", "ana@healthcarepi.com", 10L, Rol.EMPLEADO, 1L, "a@x.com"))
+        assertThatThrownBy(() -> servicio().crear("Ana", "ana@healthcarepi.com", 10L, List.of(), 1L, "a@x.com"))
                 .isInstanceOf(ReglaNegocioException.class);
         verify(usuarioRepository, never()).save(any());
     }
 
     @Test
     void crearRechazaCorreoConFormatoInvalido() {
-        assertThatThrownBy(() -> servicio().crear("Ana", "correo-malo", 10L, Rol.EMPLEADO, 1L, "a@x.com"))
+        assertThatThrownBy(() -> servicio().crear("Ana", "correo-malo", 10L, List.of(), 1L, "a@x.com"))
                 .isInstanceOf(ReglaNegocioException.class);
         verify(usuarioRepository, never()).save(any());
     }

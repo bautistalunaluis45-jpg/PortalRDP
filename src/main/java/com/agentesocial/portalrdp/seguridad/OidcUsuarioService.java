@@ -12,6 +12,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.excepcion.AccesoDenegadoException;
+import com.agentesocial.portalrdp.servicio.AccesoModuloService;
 import com.agentesocial.portalrdp.servicio.AuditoriaService;
 import com.agentesocial.portalrdp.servicio.UsuarioService;
 
@@ -27,12 +28,14 @@ public class OidcUsuarioService implements OAuth2UserService<OidcUserRequest, Oi
 
     private final OidcUserService delegado = new OidcUserService();
     private final UsuarioService usuarioService;
+    private final AccesoModuloService accesoModuloService;
     private final PropiedadesAutenticacion propiedades;
     private final AuditoriaService auditoriaService;
 
-    public OidcUsuarioService(UsuarioService usuarioService, PropiedadesAutenticacion propiedades,
-                              AuditoriaService auditoriaService) {
+    public OidcUsuarioService(UsuarioService usuarioService, AccesoModuloService accesoModuloService,
+                              PropiedadesAutenticacion propiedades, AuditoriaService auditoriaService) {
         this.usuarioService = usuarioService;
+        this.accesoModuloService = accesoModuloService;
         this.propiedades = propiedades;
         this.auditoriaService = auditoriaService;
     }
@@ -52,7 +55,7 @@ public class OidcUsuarioService implements OAuth2UserService<OidcUserRequest, Oi
         try {
             Usuario usuario = usuarioService.registrarIngresoGoogle(correo, oidc.getSubject());
             auditoriaService.entradaPortal(usuario.getId(), usuario.getCorreo(), ipDeLaSolicitud());
-            return new UsuarioOidcPrincipal(oidc, usuario);
+            return new UsuarioOidcPrincipal(oidc, usuario, accesoModuloService.autoridadesDe(usuario.getId()));
         } catch (AccesoDenegadoException ex) {
             throw error("usuario_no_registrado", ex.getMessage());
         }

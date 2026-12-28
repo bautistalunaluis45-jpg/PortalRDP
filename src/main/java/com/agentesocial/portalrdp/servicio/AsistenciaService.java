@@ -12,16 +12,21 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.agentesocial.portalrdp.dominio.Empleado;
+import com.agentesocial.portalrdp.dominio.MovimientoVacaciones;
 import com.agentesocial.portalrdp.dominio.OrigenRegistro;
 import com.agentesocial.portalrdp.dominio.RegistroTiempo;
+import com.agentesocial.portalrdp.dominio.TipoMovimientoVacaciones;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.infraestructura.PropiedadesAsistencia;
+import com.agentesocial.portalrdp.repositorio.MovimientoVacacionesRepository;
 import com.agentesocial.portalrdp.repositorio.RegistroTiempoRepository;
 
 /**
@@ -38,18 +43,24 @@ public class AsistenciaService {
 
     private final EmpleadoService empleadoService;
     private final RegistroTiempoRepository registroRepository;
+    private final MovimientoVacacionesRepository movimientoRepository;
     private final NominaService nominaService;
+    private final RecompensaService recompensaService;
     private final PropiedadesAsistencia propiedades;
     private final Clock reloj;
 
     public AsistenciaService(EmpleadoService empleadoService,
                              RegistroTiempoRepository registroRepository,
+                             MovimientoVacacionesRepository movimientoRepository,
                              NominaService nominaService,
+                             RecompensaService recompensaService,
                              PropiedadesAsistencia propiedades,
                              Clock reloj) {
         this.empleadoService = empleadoService;
         this.registroRepository = registroRepository;
+        this.movimientoRepository = movimientoRepository;
         this.nominaService = nominaService;
+        this.recompensaService = recompensaService;
         this.propiedades = propiedades;
         this.reloj = reloj;
     }
@@ -58,6 +69,9 @@ public class AsistenciaService {
     @Transactional
     public void entrar(Long usuarioId) {
         Empleado empleado = empleadoService.obtener(usuarioId);
+        if (!empleado.isActivo()) {
+            throw new ReglaNegocioException("Tu perfil de empleado está inactivo. Contacta al administrador.");
+        }
         registroRepository.findFirstByEmpleado_IdAndSalidaEnIsNullAndAnuladoEnIsNull(empleado.getId()).ifPresent(r -> {
             throw new ReglaNegocioException("Ya tienes una jornada abierta. Ficha la salida primero.");
         });
@@ -74,6 +88,8 @@ public class AsistenciaService {
                 .orElseThrow(() -> new ReglaNegocioException("No tienes una jornada abierta."));
         abierto.setSalidaEn(reloj.instant());
         registroRepository.save(abierto);
+        // Al cerrar la jornada, actualiza la acumulacion de recompensas (idempotente).
+        recompensaService.recalcular(empleado);
     }
 
     /** Estado actual (tarjeta de fichaje + jornadas de hoy). Provisiona el empleado si hace falta. */
@@ -115,7 +131,7 @@ public class AsistenciaService {
         LocalDate base = fecha != null ? fecha : LocalDate.ofInstant(reloj.instant(), zona);
         PeriodoNomina periodo = PeriodoNomina.de(base, propiedades.getPeriodoInicio(), propiedades.getPeriodoDias());
 
-        // Agrupar por día (más recientes primero); dentro del día, cronológico.
+        // Agrupar jornadas por día (más recientes primero); dentro del día, cronológico.
         Map<LocalDate, List<RegistroTiempo>> porDia = new TreeMap<>(Comparator.reverseOrder());
         for (RegistroTiempo r : registroRepository
                 .findByEmpleado_IdAndFechaLaboralBetweenAndAnuladoEnIsNullOrderByEntradaEnAsc(
@@ -123,12 +139,26 @@ public class AsistenciaService {
             porDia.computeIfAbsent(r.getFechaLaboral(), k -> new ArrayList<>()).add(r);
         }
 
-        long periodoCent = 0;
+        // Vacaciones (canjes vigentes) imputadas a días del periodo: líneas aparte.
+        Map<LocalDate, List<MovimientoVacaciones>> vacPorDia = new TreeMap<>(Comparator.reverseOrder());
+        for (MovimientoVacaciones m : movimientoRepository
+                .findByEmpleado_IdAndTipoAndAnuladoEnIsNullAndFechaVacacionBetweenOrderByFechaVacacionAsc(
+                        empleado.getId(), TipoMovimientoVacaciones.CANJE, periodo.inicio(), periodo.fin())) {
+            vacPorDia.computeIfAbsent(m.getFechaVacacion(), k -> new ArrayList<>()).add(m);
+        }
+
+        // Unión de días (con jornadas y/o con vacaciones), más recientes primero.
+        Set<LocalDate> fechas = new TreeSet<>(Comparator.reverseOrder());
+        fechas.addAll(porDia.keySet());
+        fechas.addAll(vacPorDia.keySet());
+
+        long periodoCent = 0;      // horas trabajadas del periodo
+        long periodoVacCent = 0;   // horas de vacaciones (pagadas) del periodo
         List<DiaTimesheetVista> dias = new ArrayList<>();
-        for (Map.Entry<LocalDate, List<RegistroTiempo>> e : porDia.entrySet()) {
+        for (LocalDate fechaDia : fechas) {
             long diaCent = 0;
             List<PunchVista> punches = new ArrayList<>();
-            for (RegistroTiempo r : e.getValue()) {
+            for (RegistroTiempo r : porDia.getOrDefault(fechaDia, List.of())) {
                 boolean abierto = r.estaAbierto();
                 long c = abierto ? 0 : Horas.centesimas(duracionCerrada(r));
                 diaCent += c;
@@ -138,12 +168,20 @@ public class AsistenciaService {
                         abierto ? "—" : Horas.texto(c),
                         abierto));
             }
+            List<VacacionTimesheetVista> vacaciones = new ArrayList<>();
+            for (MovimientoVacaciones m : vacPorDia.getOrDefault(fechaDia, List.of())) {
+                long vc = Math.abs(m.getCentesimas());
+                periodoVacCent += vc;
+                vacaciones.add(new VacacionTimesheetVista(Horas.texto(vc), m.getNota()));
+            }
             periodoCent += diaCent;
-            dias.add(new DiaTimesheetVista(diaSemana(e.getKey()), FECHA.format(e.getKey()),
-                    Horas.texto(diaCent), punches));
+            dias.add(new DiaTimesheetVista(diaSemana(fechaDia), FECHA.format(fechaDia),
+                    Horas.texto(diaCent), punches, vacaciones));
         }
 
-        EstimadoPeriodo estimado = nominaService.estimadoEmpleado(empleado.getId(), base, periodoCent);
+        // El generado se calcula sobre trabajado + vacaciones (vacaciones pagadas).
+        long totalGeneralCent = periodoCent + periodoVacCent;
+        EstimadoPeriodo estimado = nominaService.estimadoEmpleado(empleado.getId(), base, totalGeneralCent);
 
         int dd = propiedades.getPeriodoDias();
         return new TimesheetVista(
@@ -151,6 +189,9 @@ public class AsistenciaService {
                 periodo.inicio().minusDays(dd).toString(),
                 periodo.inicio().plusDays(dd).toString(),
                 Horas.texto(periodoCent),
+                Horas.texto(periodoVacCent),
+                Horas.texto(totalGeneralCent),
+                periodoVacCent > 0,
                 estimado.generadoTexto(),
                 estimado.cerrado(),
                 dias);

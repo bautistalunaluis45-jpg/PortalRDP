@@ -20,7 +20,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.agentesocial.portalrdp.dominio.AccesoTemporal;
 import com.agentesocial.portalrdp.dominio.Computadora;
 import com.agentesocial.portalrdp.dominio.Departamento;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.infraestructura.PropiedadesEstado;
 import com.agentesocial.portalrdp.repositorio.AccesoTemporalRepository;
@@ -54,7 +53,7 @@ class VisibilidadServiceTest {
 
         soporte = new Departamento("Soporte", "SOP", null);
         asignarId(soporte, 10L);
-        empleado = new Usuario("Empleado", "empleado@healthcarepi.com", soporte, Rol.EMPLEADO);
+        empleado = new Usuario("Empleado", "empleado@healthcarepi.com", soporte);
         asignarId(empleado, 1L);
         when(usuarioRepository.findById(1L)).thenReturn(Optional.of(empleado));
     }

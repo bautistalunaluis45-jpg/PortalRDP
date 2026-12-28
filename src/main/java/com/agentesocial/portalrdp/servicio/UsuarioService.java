@@ -1,9 +1,12 @@
 package com.agentesocial.portalrdp.servicio;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
@@ -11,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import com.agentesocial.portalrdp.dominio.Departamento;
-import com.agentesocial.portalrdp.dominio.Rol;
+import com.agentesocial.portalrdp.dominio.Modulo;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.excepcion.AccesoDenegadoException;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
@@ -37,6 +40,8 @@ public class UsuarioService {
     private final DepartamentoRepository departamentoRepository;
     private final ComputadoraRepository computadoraRepository;
     private final AuditoriaService auditoriaService;
+    private final EmpleadoService empleadoService;
+    private final AccesoModuloService accesoModuloService;
     private final com.agentesocial.portalrdp.repositorio.PreferenciasRdpRepository preferenciasRdpRepository;
     private final com.agentesocial.portalrdp.repositorio.AccesoTemporalRepository accesoTemporalRepository;
     private final com.agentesocial.portalrdp.repositorio.LanzamientoRepository lanzamientoRepository;
@@ -47,6 +52,8 @@ public class UsuarioService {
                           DepartamentoRepository departamentoRepository,
                           ComputadoraRepository computadoraRepository,
                           AuditoriaService auditoriaService,
+                          EmpleadoService empleadoService,
+                          AccesoModuloService accesoModuloService,
                           com.agentesocial.portalrdp.repositorio.PreferenciasRdpRepository preferenciasRdpRepository,
                           com.agentesocial.portalrdp.repositorio.AccesoTemporalRepository accesoTemporalRepository,
                           com.agentesocial.portalrdp.repositorio.LanzamientoRepository lanzamientoRepository,
@@ -56,6 +63,8 @@ public class UsuarioService {
         this.departamentoRepository = departamentoRepository;
         this.computadoraRepository = computadoraRepository;
         this.auditoriaService = auditoriaService;
+        this.empleadoService = empleadoService;
+        this.accesoModuloService = accesoModuloService;
         this.preferenciasRdpRepository = preferenciasRdpRepository;
         this.accesoTemporalRepository = accesoTemporalRepository;
         this.lanzamientoRepository = lanzamientoRepository;
@@ -110,9 +119,10 @@ public class UsuarioService {
 
     @Transactional(readOnly = true)
     public List<UsuarioVista> listar() {
+        Map<Long, Set<String>> accesosPorUsuario = accesoModuloService.autoridadesPorUsuario();
         List<UsuarioVista> vistas = new ArrayList<>();
         for (Usuario u : usuarioRepository.findAllByOrderByNombreAsc()) {
-            vistas.add(aVista(u));
+            vistas.add(aVista(u, accesosPorUsuario.getOrDefault(u.getId(), Set.of())));
         }
         return vistas;
     }
@@ -121,18 +131,19 @@ public class UsuarioService {
     public UsuariosResumen resumen() {
         List<Usuario> todos = usuarioRepository.findAllByOrderByNombreAsc();
         long activos = todos.stream().filter(Usuario::isActivo).count();
-        long admins = todos.stream().filter(u -> u.getRol() == Rol.ADMIN).count();
+        // "Admins" = usuarios que administran el portal (usuarios, departamentos, auditoría).
+        long admins = accesoModuloService.contarUsuariosConModulo(Modulo.PORTAL);
         long departamentos = departamentoRepository.count();
         return new UsuariosResumen(todos.size(), activos, todos.size() - activos, admins, departamentos);
     }
 
     @Transactional(readOnly = true)
     public UsuarioVista obtener(Long id) {
-        return aVista(cargar(id));
+        return aVista(cargar(id), accesoModuloService.autoridadesDe(id));
     }
 
     @Transactional
-    public Long crear(String nombre, String correo, Long departamentoId, Rol rol,
+    public Long crear(String nombre, String correo, Long departamentoId, Collection<String> accesos,
                       Long actorId, String actorCorreo) {
         String n = limpiar(nombre);
         String c = normalizarCorreo(correo);
@@ -141,9 +152,6 @@ public class UsuarioService {
         }
         if (c == null || !CORREO.matcher(c).matches()) {
             throw new ReglaNegocioException("El correo no tiene un formato válido.");
-        }
-        if (rol == null) {
-            throw new ReglaNegocioException("El rol es obligatorio.");
         }
         usuarioRepository.findByCorreo(c).ifPresent(existente -> {
             if (existente.isActivo()) {
@@ -154,33 +162,41 @@ public class UsuarioService {
         });
         Departamento departamento = cargarDepartamento(departamentoId);
 
-        Usuario usuario = new Usuario(n, c, departamento, rol);
+        Usuario usuario = new Usuario(n, c, departamento);
         usuarioRepository.save(usuario);
+        // Todo usuario es empleado (incluidos admin y managers): se le crea el perfil al alta.
+        empleadoService.crearPara(usuario);
+        accesoModuloService.reemplazar(usuario, accesos);
         auditoriaService.cambioUsuario(actorId, actorCorreo, usuario.getId(),
-                "Alta de usuario: " + n + " <" + c + "> rol=" + rol + " depto=" + departamento.getNombre());
+                "Alta de usuario: " + n + " <" + c + "> depto=" + departamento.getNombre()
+                        + " accesos=" + resumenAccesos(usuario.getId()));
         return usuario.getId();
     }
 
     @Transactional
-    public void actualizar(Long id, String nombre, Long departamentoId, Rol rol,
+    public void actualizar(Long id, String nombre, Long departamentoId, Collection<String> accesos,
                            Long actorId, String actorCorreo) {
         Usuario usuario = cargar(id);
         String n = limpiar(nombre);
         if (!StringUtils.hasText(n)) {
             throw new ReglaNegocioException("El nombre es obligatorio.");
         }
-        if (rol == null) {
-            throw new ReglaNegocioException("El rol es obligatorio.");
-        }
         Departamento departamento = cargarDepartamento(departamentoId);
-        String antes = usuario.getNombre() + " / " + usuario.getRol() + " / "
-                + usuario.getDepartamento().getNombre();
+        String accesosAntes = resumenAccesos(id);
+        String antes = usuario.getNombre() + " / " + usuario.getDepartamento().getNombre()
+                + " / accesos=" + accesosAntes;
         usuario.setNombre(n);
-        usuario.setRol(rol);
         usuario.setDepartamento(departamento);
+        accesoModuloService.reemplazar(usuario, accesos);
         auditoriaService.cambioUsuario(actorId, actorCorreo, id,
-                "Edición de usuario: [" + antes + "] -> [" + n + " / " + rol + " / "
-                        + departamento.getNombre() + "]");
+                "Edición de usuario: [" + antes + "] -> [" + n + " / " + departamento.getNombre()
+                        + " / accesos=" + resumenAccesos(id) + "]");
+    }
+
+    /** Texto compacto de las concesiones de un usuario, para la auditoría. */
+    private String resumenAccesos(Long usuarioId) {
+        Set<String> accesos = accesoModuloService.autoridadesDe(usuarioId);
+        return accesos.isEmpty() ? "(ninguno)" : String.join(", ", accesos);
     }
 
     @Transactional
@@ -260,10 +276,10 @@ public class UsuarioService {
                 .orElseThrow(() -> new ReglaNegocioException("El departamento no existe."));
     }
 
-    private static UsuarioVista aVista(Usuario u) {
+    private static UsuarioVista aVista(Usuario u, Set<String> accesos) {
         return new UsuarioVista(u.getId(), u.getNombre(), u.getCorreo(),
-                u.getDepartamento().getId(), u.getDepartamento().getNombre(), u.getRol(), u.isActivo(),
-                u.getIpTailscale());
+                u.getDepartamento().getId(), u.getDepartamento().getNombre(), u.isActivo(),
+                u.getIpTailscale(), accesos);
     }
 
     private static String limpiar(String valor) {

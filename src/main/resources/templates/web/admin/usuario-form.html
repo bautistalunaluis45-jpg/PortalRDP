@@ -46,35 +46,39 @@
         <option th:each="d : ${departamentos}" th:value="${d.id()}" th:text="${d.nombre()}">Depto</option>
       </select>
     </div>
-    <!-- Rol -->
-    <div class="flex flex-col gap-space-md">
-      <label class="font-label-md text-label-md text-on-surface font-semibold">Rol en el sistema <span class="text-error">*</span></label>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md" id="roles">
-        <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="EMPLEADO">
-          <input class="sr-only" type="radio" name="rol" value="EMPLEADO" checked>
-          <span class="material-symbols-outlined text-[20px] text-primary mb-space-sm">person</span>
-          <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Empleado</span>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">Accede a las PCs de su departamento, su asistencia y reportes.</span>
-        </label>
-        <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="MANAGER_DEPTO">
-          <input class="sr-only" type="radio" name="rol" value="MANAGER_DEPTO">
-          <span class="material-symbols-outlined text-[20px] text-tertiary mb-space-sm">groups</span>
-          <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Manager de departamento</span>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">OnTheClock como empleado; opera las PCs de su departamento (resumen, conectar, shadow).</span>
-        </label>
-        <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="MANAGER">
-          <input class="sr-only" type="radio" name="rol" value="MANAGER">
-          <span class="material-symbols-outlined text-[20px] text-secondary mb-space-sm">supervisor_account</span>
-          <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Manager global</span>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">Administra todo OnTheClock (asistencia, reportes, ubicación, nómina) y las PCs de todos los departamentos.</span>
-        </label>
-        <label class="rol-card relative flex flex-col p-space-md rounded-xl bg-surface-container-low cursor-pointer transition-all border-2 border-transparent" data-rol="ADMIN">
-          <input class="sr-only" type="radio" name="rol" value="ADMIN">
-          <span class="material-symbols-outlined text-[20px] text-secondary mb-space-sm">shield_person</span>
-          <span class="font-headline-sm text-body-md font-semibold text-on-surface mb-1">Administrador</span>
-          <span class="font-body-sm text-body-sm text-on-surface-variant">Control total: usuarios, departamentos, computadoras y reglas.</span>
-        </label>
+    <!-- Accesos (grilla módulo × nivel) -->
+    <div class="flex flex-col gap-space-sm">
+      <label class="font-label-md text-label-md text-on-surface font-semibold">Accesos</label>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">Cada casilla es una función independiente. Nada viene marcado: concede lo que el usuario necesite.</p>
+      <div class="overflow-x-auto mt-space-xs">
+        <table class="w-full border-collapse" style="min-width:520px">
+          <thead>
+            <tr class="text-on-surface-variant">
+              <th class="text-left font-label-sm text-label-sm uppercase pb-space-sm" style="width:46%">Módulo</th>
+              <th class="font-label-sm text-label-sm uppercase pb-space-sm text-center">Empleado</th>
+              <th class="font-label-sm text-label-sm uppercase pb-space-sm text-center">Admin depto</th>
+              <th class="font-label-sm text-label-sm uppercase pb-space-sm text-center">Admin global</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="m : ${modulos}" class="border-t border-outline-variant">
+              <td class="py-space-sm pr-space-md">
+                <div class="font-body-md text-body-md text-on-surface font-semibold" th:text="${m.etiqueta()}">Módulo</div>
+                <div class="font-body-sm text-body-sm text-on-surface-variant" th:text="${m.descripcion()}">Descripción</div>
+              </td>
+              <td class="text-center" th:each="n : ${T(com.agentesocial.portalrdp.dominio.NivelAcceso).values()}">
+                <span th:if="${!m.admite(n)}" class="text-outline">—</span>
+                <input th:if="${m.admite(n)}" type="checkbox" name="accesos"
+                       th:value="${m.autoridad(n)}"
+                       class="w-5 h-5 accent-primary cursor-pointer align-middle">
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
+      <p class="font-body-sm text-body-sm text-on-surface-variant mt-space-xs">
+        Los niveles son independientes: marcar un nivel de administración no marca «Empleado». Si el usuario también debe usar el módulo él mismo (fichar, lanzar su sesión), marca además «Empleado».
+      </p>
     </div>
     <!-- Acciones -->
     <div class="pt-space-md flex items-center justify-end gap-space-sm border-t border-surface-container">
@@ -85,22 +89,6 @@
     </div>
   </form>
 
-  <script th:inline="none">
-    (function () {
-      const cards = document.querySelectorAll('.rol-card');
-      function marcar() {
-        cards.forEach(c => {
-          const sel = c.querySelector('input').checked;
-          c.classList.toggle('border-primary-container', sel);
-          c.classList.toggle('bg-surface-container-lowest', sel);
-          c.classList.toggle('shadow-sm', sel);
-          c.classList.toggle('border-transparent', !sel);
-        });
-      }
-      cards.forEach(c => c.addEventListener('click', () => { c.querySelector('input').checked = true; marcar(); }));
-      marcar();
-    })();
-  </script>
 </div>
 </body>
 </html>

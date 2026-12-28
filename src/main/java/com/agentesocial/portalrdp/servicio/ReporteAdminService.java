@@ -134,7 +134,10 @@ public class ReporteAdminService {
     }
 
     private static String csv(String valor) {
-        String v = valor == null ? "" : valor.replace("\"", "\"\"").replaceAll("[\r\n]+", " ");
+        // Neutraliza inyección de fórmulas (celda que empieza por = + - @) antes de
+        // aplanar saltos de línea y escapar comillas. Ver NominaService.neutralizarFormula.
+        String v = valor == null ? "" : NominaService.neutralizarFormula(valor);
+        v = v.replace("\"", "\"\"").replaceAll("[\r\n]+", " ");
         return "\"" + v + "\"";
     }
 }

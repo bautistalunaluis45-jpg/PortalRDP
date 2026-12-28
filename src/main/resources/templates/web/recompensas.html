@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Mis vacaciones', 'recompensas', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-5xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">redeem</span><span>Recompensas por horas trabajadas</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Mis vacaciones</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant" th:text="${vista.reglaTexto()}">Cada 40 h trabajadas ganas 1 h de vacaciones.</p>
+  </div>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Saldo y progreso -->
+  <div class="grid grid-cols-1 md:grid-cols-5 gap-space-xl">
+    <!-- Tarjeta de saldo -->
+    <div class="md:col-span-2 rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-sm">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Saldo disponible</span>
+      <div class="flex items-end gap-space-sm">
+        <span class="font-headline-lg text-[40px] leading-none text-on-surface font-bold" th:text="${vista.saldoTexto()}">0.00 h</span>
+      </div>
+      <span class="font-body-sm text-body-sm text-on-surface-variant">Vacaciones acumuladas que puedes usar cuando quieras.</span>
+    </div>
+
+    <!-- Progreso hacia el próximo crédito -->
+    <div class="md:col-span-3 rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-md">
+      <div class="flex items-center justify-between">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Progreso a la próxima hora</span>
+        <span class="font-label-md text-label-md text-on-surface-variant" th:if="${vista.activo()}">
+          <span class="font-semibold text-on-surface" th:text="${vista.progresoActualTexto()}">0.00 h</span> / <span th:text="${vista.progresoObjetivoTexto()}">40 h</span>
+        </span>
+      </div>
+      <div th:if="${vista.activo()}" class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden">
+        <div class="h-full rounded-full bg-gradient-to-r from-primary to-primary-container transition-all"
+             th:style="'width:' + ${vista.progresoPct()} + '%'"></div>
+      </div>
+      <p th:if="${vista.activo()}" class="font-body-sm text-body-sm text-on-surface-variant">
+        Te faltan <span class="font-semibold text-on-surface" th:text="${vista.faltanTexto()}">0.00 h</span> trabajadas para ganar 1 h de vacaciones.
+      </p>
+      <p th:unless="${vista.activo()}" class="font-body-sm text-body-sm text-on-surface-variant">
+        La acumulación de recompensas está desactivada por el administrador.
+      </p>
+    </div>
+  </div>
+
+  <!-- Formulario de canje -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+    <!-- Cabecera de la tarjeta -->
+    <div class="flex items-center gap-space-md px-margin-md py-space-md border-b border-outline-variant/40">
+      <div class="w-10 h-10 rounded-xl bg-primary-fixed text-primary-container flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-[22px]">event_available</span>
+      </div>
+      <div class="flex flex-col leading-tight">
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">Agregar vacaciones</h2>
+        <p class="font-label-md text-label-md text-on-surface-variant">Usa tu saldo el día que quieras. Puedes tomar solo una parte y guardar el resto.</p>
+      </div>
+    </div>
+
+    <!-- Estado vacío: sin saldo -->
+    <div th:if="${vista.saldoCentesimas() == 0}" class="px-margin-md py-margin-md flex items-center gap-space-md text-on-surface-variant">
+      <span class="material-symbols-outlined text-[22px] text-on-surface-variant/70">hourglass_empty</span>
+      <p class="font-body-md text-body-md">Todavía no tienes horas disponibles. Sigue fichando tus jornadas para acumular vacaciones.</p>
+    </div>
+
+    <!-- Formulario -->
+    <form th:unless="${vista.saldoCentesimas() == 0}" th:action="@{/web/recompensas/canjear}" method="post"
+          class="px-margin-md py-margin-md flex flex-col gap-margin-md">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-margin-md">
+        <!-- Día -->
+        <div class="flex flex-col gap-space-xs">
+          <label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide" for="fecha">Día de vacaciones</label>
+          <input type="date" id="fecha" name="fecha" required
+                 th:min="${#temporals.format(#temporals.createNow().plusDays(1), 'yyyy-MM-dd')}"
+                 class="h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+          <span class="font-label-sm text-label-sm text-on-surface-variant/80">Debe ser a partir de mañana.</span>
+        </div>
+
+        <!-- Horas -->
+        <div class="flex flex-col gap-space-xs">
+          <label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide" for="horas">Horas a usar</label>
+          <div class="relative">
+            <input type="number" id="horas" name="horas" step="0.01" min="0.01" required
+                   th:max="${vista.saldoCentesimas() / 100.0}" placeholder="0.00"
+                   class="h-11 w-full rounded-lg border border-outline-variant bg-surface-container-lowest pl-space-md pr-8 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+            <span class="absolute right-space-md top-1/2 -translate-y-1/2 font-label-md text-label-md text-on-surface-variant pointer-events-none">h</span>
+          </div>
+          <!-- Atajos -->
+          <div class="flex flex-wrap items-center gap-space-xs">
+            <button type="button" th:if="${vista.saldoCentesimas() >= 100}" data-h="1"
+                    class="px-space-md py-space-xs rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-highest hover:text-on-surface transition">1 h</button>
+            <button type="button" th:if="${vista.saldoCentesimas() >= 400}" data-h="4"
+                    class="px-space-md py-space-xs rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-highest hover:text-on-surface transition">4 h</button>
+            <button type="button" th:if="${vista.saldoCentesimas() >= 800}" data-h="8"
+                    class="px-space-md py-space-xs rounded-full bg-surface-container-high text-on-surface-variant font-label-md text-label-md hover:bg-surface-container-highest hover:text-on-surface transition">8 h</button>
+            <button type="button" th:attr="data-h=${vista.saldoCentesimas() / 100.0}"
+                    class="px-space-md py-space-xs rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-md text-label-md hover:brightness-95 transition">
+              Todo · <span th:text="${vista.saldoTexto()}">0.00 h</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nota -->
+      <div class="flex flex-col gap-space-xs">
+        <label class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide" for="nota">Nota <span class="normal-case tracking-normal text-on-surface-variant/70">· opcional</span></label>
+        <input type="text" id="nota" name="nota" maxlength="300" placeholder="Ej. puente, asuntos personales…"
+               class="h-11 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary focus:border-primary">
+      </div>
+
+      <!-- Acción -->
+      <div class="flex items-center justify-between gap-space-md pt-space-xs border-t border-outline-variant/40">
+        <span class="font-label-md text-label-md text-on-surface-variant">
+          Disponible: <span class="font-semibold text-on-surface" th:text="${vista.saldoTexto()}">0.00 h</span>
+        </span>
+        <button type="submit"
+                class="flex items-center justify-center gap-space-sm px-margin-md py-space-md rounded-full bg-primary text-on-primary font-semibold shadow-sm hover:brightness-110 transition shrink-0">
+          <span class="material-symbols-outlined text-[20px]">add</span>Agregar vacaciones
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Historial de movimientos -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">history</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Movimientos</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(vista.movimientos())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Aún no tienes movimientos. Ficha tus jornadas para empezar a acumular.
+    </p>
+    <div th:unless="${#lists.isEmpty(vista.movimientos())}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="m : ${vista.movimientos()}"
+           class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0"
+           th:classappend="${m.anulado()} ? 'opacity-50' : ''">
+        <div class="flex items-center gap-gutter-lg min-w-0">
+          <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
+               th:classappend="${m.positivo()} ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-secondary-container text-on-secondary-container'">
+            <span class="material-symbols-outlined text-[18px]" th:text="${m.positivo()} ? 'trending_up' : 'beach_access'">redeem</span>
+          </div>
+          <div class="flex flex-col leading-tight min-w-0">
+            <span class="font-body-md font-semibold text-on-surface" th:text="${m.tipo()}">Recompensa</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${m.fechaTexto()}">01/01/2026 09:00</span>
+            <span th:if="${m.fechaVacacionTexto() != null}" class="font-label-sm text-label-sm text-on-surface-variant">
+              Vacaciones el <span th:text="${m.fechaVacacionTexto()}">01/01/2026</span>
+            </span>
+            <span th:if="${m.nota() != null}" class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${m.nota()}">nota</span>
+            <span th:if="${m.anulado()}" class="font-label-sm text-label-sm text-error">Cancelado</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-space-md shrink-0">
+          <span class="font-headline-sm text-headline-sm font-semibold"
+                th:classappend="${m.positivo()} ? 'text-tertiary' : 'text-on-surface'"
+                th:text="${m.cantidadTexto()}">+1.00 h</span>
+          <form th:if="${m.anulable()}" th:action="@{'/web/recompensas/' + ${m.id()} + '/cancelar'}" method="post"
+                onsubmit="return confirm('¿Cancelar este canje y recuperar las horas?');">
+            <button type="submit" title="Cancelar canje"
+                    class="w-9 h-9 rounded-lg bg-surface-container-high text-error flex items-center justify-center hover:bg-error-container">
+              <span class="material-symbols-outlined text-[18px]">undo</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Atajos de horas: rellenan el campo al pulsar un chip -->
+  <script th:inline="none">
+    (function () {
+      var horas = document.getElementById('horas');
+      if (!horas) return;
+      document.querySelectorAll('[data-h]').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          horas.value = parseFloat(chip.getAttribute('data-h'));
+          horas.focus();
+        });
+      });
+    })();
+  </script>
+
+</div>
+</body>
+</html>

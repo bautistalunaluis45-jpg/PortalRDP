@@ -53,6 +53,7 @@ public class AsistenciaAdminService {
     private final RegistroTiempoRepository registroRepository;
     private final CorreccionRegistroRepository correccionRepository;
     private final AuditoriaService auditoriaService;
+    private final RecompensaService recompensaService;
     private final PropiedadesAsistencia propiedades;
     private final Clock reloj;
 
@@ -60,12 +61,14 @@ public class AsistenciaAdminService {
                                   RegistroTiempoRepository registroRepository,
                                   CorreccionRegistroRepository correccionRepository,
                                   AuditoriaService auditoriaService,
+                                  RecompensaService recompensaService,
                                   PropiedadesAsistencia propiedades,
                                   Clock reloj) {
         this.empleadoRepository = empleadoRepository;
         this.registroRepository = registroRepository;
         this.correccionRepository = correccionRepository;
         this.auditoriaService = auditoriaService;
+        this.recompensaService = recompensaService;
         this.propiedades = propiedades;
         this.reloj = reloj;
     }
@@ -188,6 +191,9 @@ public class AsistenciaAdminService {
                 .orElseThrow(() -> new ReglaNegocioException("El empleado no tiene una jornada abierta."));
         abierto.setSalidaEn(reloj.instant());
         registroRepository.save(abierto);
+        // Al cerrar la jornada se materializan las horas trabajadas: recalcula recompensas
+        // (como registroManual/corregir/anular), para no dejar la acumulación desfasada.
+        recompensaService.recalcular(empleado);
         auditoriaService.asistenciaFichajeAdmin(actorId, actorCorreo, empleado.getUsuario().getId(),
                 "Salida registrada por el administrador");
     }
@@ -207,6 +213,7 @@ public class AsistenciaAdminService {
         RegistroTiempo r = new RegistroTiempo(empleado, entrada, fechaLaboral, OrigenRegistro.ADMIN);
         r.setSalidaEn(salida);
         registroRepository.save(r);
+        recompensaService.recalcular(empleado);
         auditoriaService.asistenciaRegistroManual(actorId, actorCorreo, empleado.getUsuario().getId(),
                 "Registro manual " + FECHA_HORA.format(entrada.atZone(zona)) + " → "
                         + HORA.format(salida.atZone(zona)) + ". Motivo: " + motivo.strip());
@@ -230,6 +237,7 @@ public class AsistenciaAdminService {
                 r.getEntradaEn(), r.getSalidaEn(), entradaNueva, salidaNueva, motivo.strip()));
         r.corregir(entradaNueva, salidaNueva, LocalDate.ofInstant(entradaNueva, zona));
         registroRepository.save(r);
+        recompensaService.recalcular(r.getEmpleado());
         auditoriaService.asistenciaCorreccion(actorId, actorCorreo, r.getEmpleado().getUsuario().getId(),
                 "Corrección de jornada #" + r.getId() + ". Motivo: " + motivo.strip());
     }
@@ -243,6 +251,7 @@ public class AsistenciaAdminService {
         exigirMotivo(motivo);
         r.anular(reloj.instant(), actorId, motivo.strip());
         registroRepository.save(r);
+        recompensaService.recalcular(r.getEmpleado());
         auditoriaService.asistenciaAnulacion(actorId, actorCorreo, r.getEmpleado().getUsuario().getId(),
                 "Anulación de jornada #" + r.getId() + ". Motivo: " + motivo.strip());
     }

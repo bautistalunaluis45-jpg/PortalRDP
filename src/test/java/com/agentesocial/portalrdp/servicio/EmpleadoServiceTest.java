@@ -21,7 +21,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import com.agentesocial.portalrdp.dominio.Departamento;
 import com.agentesocial.portalrdp.dominio.Empleado;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.infraestructura.PropiedadesAsistencia;
 import com.agentesocial.portalrdp.repositorio.EmpleadoRepository;
@@ -49,7 +48,7 @@ class EmpleadoServiceTest {
                 Clock.fixed(AHORA, ZoneOffset.UTC));
         Departamento dep = new Departamento("Soporte", "SOP", null);
         ReflectionTestUtils.setField(dep, "id", 10L);
-        usuario = new Usuario("Ana", "ana@healthcarepi.com", dep, Rol.EMPLEADO);
+        usuario = new Usuario("Ana", "ana@healthcarepi.com", dep);
         ReflectionTestUtils.setField(usuario, "id", 1L);
     }
 

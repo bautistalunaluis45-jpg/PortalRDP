@@ -2,8 +2,6 @@ package com.agentesocial.portalrdp.dominio;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -38,10 +36,6 @@ public class Usuario {
     @JoinColumn(name = "departamento_id", nullable = false)
     private Departamento departamento;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
-    private Rol rol;
-
     @Column(nullable = false)
     private boolean activo = true;
 
@@ -57,11 +51,10 @@ public class Usuario {
         // requerido por JPA
     }
 
-    public Usuario(String nombre, String correo, Departamento departamento, Rol rol) {
+    public Usuario(String nombre, String correo, Departamento departamento) {
         this.nombre = nombre;
         this.correo = correo;
         this.departamento = departamento;
-        this.rol = rol;
         this.activo = true;
     }
 
@@ -99,14 +92,6 @@ public class Usuario {
 
     public void setDepartamento(Departamento departamento) {
         this.departamento = departamento;
-    }
-
-    public Rol getRol() {
-        return rol;
-    }
-
-    public void setRol(Rol rol) {
-        this.rol = rol;
     }
 
     public boolean isActivo() {

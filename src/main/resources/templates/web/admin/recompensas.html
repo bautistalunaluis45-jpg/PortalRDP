@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Recompensas', 'recompensas-admin', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">redeem</span><span>OnTheClock · Administración</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Recompensas</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">
+      Configura cuántas horas trabajadas regalan 1 hora de vacaciones y revisa el saldo de cada empleado.
+    </p>
+  </div>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Configuración de la regla -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-primary text-xl">tune</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Regla de acumulación</h2>
+    </div>
+    <form th:action="@{/web/admin/recompensas/config}" method="post" class="flex flex-col md:flex-row md:items-end gap-space-lg">
+      <div class="flex flex-col gap-space-xs">
+        <label class="font-label-sm text-label-sm text-on-surface-variant uppercase" for="horas">Horas trabajadas por cada hora de vacaciones</label>
+        <input type="number" id="horas" name="horas" step="0.01" min="0.01" required
+               th:value="${config.horasPorCredito()}"
+               class="rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md py-space-sm text-on-surface w-48 focus:outline-none focus:ring-2 focus:ring-primary">
+      </div>
+      <label class="flex items-center gap-space-sm cursor-pointer py-space-sm">
+        <input type="checkbox" name="activo" value="true" th:checked="${config.activo()}"
+               class="w-5 h-5 rounded accent-primary">
+        <span class="font-body-md text-on-surface">Acumulación activa</span>
+      </label>
+      <button type="submit"
+              class="flex items-center justify-center gap-space-sm px-margin-md py-space-md rounded-full bg-primary text-on-primary font-semibold shadow-sm hover:brightness-110 transition shrink-0">
+        <span class="material-symbols-outlined">save</span>Guardar
+      </button>
+    </form>
+  </div>
+
+  <!-- Saldos por empleado -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">groups</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Saldos del equipo</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(saldos)}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      No hay empleados con perfil todavía.
+    </p>
+    <div th:unless="${#lists.isEmpty(saldos)}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="s : ${saldos}" class="flex flex-col md:flex-row md:items-center justify-between gap-space-md px-space-lg py-space-md border-b border-outline-variant last:border-0">
+        <div class="flex items-center gap-gutter-lg min-w-0">
+          <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
+          </div>
+          <div class="flex flex-col leading-tight min-w-0">
+            <span class="font-body-md font-semibold text-on-surface truncate" th:text="${s.nombre()}">Empleado</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${s.departamento()}">Departamento</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex flex-col items-end">
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Saldo</span>
+            <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${s.saldoTexto()}">0.00 h</span>
+          </div>
+          <!-- Ajuste manual (positivo o negativo) -->
+          <form th:action="@{/web/admin/recompensas/ajuste}" method="post" class="flex items-end gap-space-sm">
+            <input type="hidden" name="empleadoId" th:value="${s.empleadoId()}">
+            <div class="flex flex-col gap-space-xs">
+              <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Ajuste (h, ± )</label>
+              <input type="number" name="horas" step="0.01" placeholder="±0.00" required
+                     class="rounded-lg border border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs text-on-surface w-24 focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <div class="flex flex-col gap-space-xs">
+              <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Motivo</label>
+              <input type="text" name="nota" maxlength="300" placeholder="Motivo" required
+                     class="rounded-lg border border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs text-on-surface w-40 focus:outline-none focus:ring-2 focus:ring-primary">
+            </div>
+            <button type="submit" title="Aplicar ajuste"
+                    class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+              <span class="material-symbols-outlined text-[18px]">check</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

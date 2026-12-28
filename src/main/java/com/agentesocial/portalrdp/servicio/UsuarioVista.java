@@ -1,6 +1,11 @@
 package com.agentesocial.portalrdp.servicio;
 
-import com.agentesocial.portalrdp.dominio.Rol;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+
+import com.agentesocial.portalrdp.dominio.Modulo;
+import com.agentesocial.portalrdp.dominio.NivelAcceso;
 
 /** Datos de un usuario para las pantallas de administracion (lista y detalle). */
 public record UsuarioVista(
@@ -9,9 +14,9 @@ public record UsuarioVista(
         String correo,
         Long departamentoId,
         String departamentoNombre,
-        Rol rol,
         boolean activo,
-        String ipTailscale) {
+        String ipTailscale,
+        Set<String> accesos) {
 
     /** Iniciales para el avatar (1 o 2 letras). */
     public String iniciales() {
@@ -26,7 +31,29 @@ public record UsuarioVista(
         return s.toUpperCase();
     }
 
-    public String rolEtiqueta() {
-        return rol.etiqueta();
+    /** ¿Tiene concedida esta autoridad "MODULO:NIVEL"? (lo usa la grilla de la vista). */
+    public boolean tiene(String autoridad) {
+        return accesos != null && accesos.contains(autoridad);
+    }
+
+    public boolean tiene(Modulo modulo, NivelAcceso nivel) {
+        return tiene(modulo.autoridad(nivel));
+    }
+
+    /** Etiquetas legibles de cada concesión, p. ej. "OnTheClock · Admin de departamento". */
+    public List<String> etiquetasAccesos() {
+        List<String> salida = new ArrayList<>();
+        for (Modulo m : Modulo.values()) {
+            for (NivelAcceso n : m.niveles()) {
+                if (tiene(m.autoridad(n))) {
+                    salida.add(m.etiqueta() + " · " + n.etiqueta());
+                }
+            }
+        }
+        return salida;
+    }
+
+    public boolean sinAccesos() {
+        return accesos == null || accesos.isEmpty();
     }
 }

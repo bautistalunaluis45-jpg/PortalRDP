@@ -141,29 +141,49 @@ public class ComputadorasController {
         return "redirect:/web/admin/computadoras/" + id;
     }
 
+    // Conectar / shadow / desconectar siguen POST-Redirect-GET: el POST deja la emisión u
+    // orden en flash y redirige a una pantalla GET. Así la URL de la barra nunca es una ruta
+    // solo-POST y una recarga ya no provoca un 405 (whitelabel).
+
     @PostMapping("/{id}/conectar")
     public String conectar(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor,
-                           HttpServletRequest http, Model model) {
-        model.addAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
-                actor.getRol(), id, TipoLanzamiento.CONECTAR, http.getRemoteAddr()));
-        return "web/lanzar";
+                           HttpServletRequest http, RedirectAttributes flash) {
+        flash.addFlashAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
+                false, id, TipoLanzamiento.CONECTAR, http.getRemoteAddr()));
+        return "redirect:/web/admin/computadoras/" + id + "/lanzar";
     }
 
     @PostMapping("/{id}/shadow")
     public String shadow(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor,
-                         HttpServletRequest http, Model model) {
-        model.addAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
-                actor.getRol(), id, TipoLanzamiento.SHADOW, http.getRemoteAddr()));
+                         HttpServletRequest http, RedirectAttributes flash) {
+        flash.addFlashAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
+                false, id, TipoLanzamiento.SHADOW, http.getRemoteAddr()));
+        return "redirect:/web/admin/computadoras/" + id + "/lanzar";
+    }
+
+    @GetMapping("/{id}/lanzar")
+    public String lanzar(Model model) {
+        if (!model.containsAttribute("emision")) {
+            return "redirect:/web/admin/computadoras";
+        }
         return "web/lanzar";
     }
 
     @PostMapping("/{id}/desconectar")
-    public String desconectar(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor, Model model) {
+    public String desconectar(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor, RedirectAttributes flash) {
         try {
-            model.addAttribute("orden",
+            flash.addFlashAttribute("orden",
                     ordenAgenteService.ordenarDesconectar(actor.getUsuarioId(), actor.getCorreo(), id));
         } catch (ReglaNegocioException e) {
-            model.addAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/web/admin/computadoras/" + id + "/orden-enviada";
+    }
+
+    @GetMapping("/{id}/orden-enviada")
+    public String ordenEnviada(Model model) {
+        if (!model.containsAttribute("orden") && !model.containsAttribute("error")) {
+            return "redirect:/web/admin/computadoras";
         }
         return "web/orden-enviada";
     }

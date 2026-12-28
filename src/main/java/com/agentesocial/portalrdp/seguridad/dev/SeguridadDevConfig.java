@@ -27,15 +27,8 @@ public class SeguridadDevConfig {
     @Order(2)
     SecurityFilterChain cadenaDev(HttpSecurity http) throws Exception {
         http
-                .authorizeHttpRequests(reglas -> reglas
-                        .requestMatchers("/dev/login", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
-                        .requestMatchers("/descargas/**").permitAll()
-                        .requestMatchers("/web/admin/asistencia/**", "/web/admin/reportes/**",
-                                "/web/admin/ubicacion/**", "/web/admin/nomina/**").hasAnyRole("ADMIN", "MANAGER")
-                        .requestMatchers("/web/admin/**").hasRole("ADMIN")
-                        .requestMatchers("/web/manager/**", "/web/resumen")
-                                .hasAnyRole("MANAGER", "MANAGER_DEPTO", "ADMIN")
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(reglas ->
+                        com.agentesocial.portalrdp.seguridad.AutorizacionWeb.configurar(reglas, "/dev/login"))
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(new LoginUrlAuthenticationEntryPoint("/dev/login")))
                 .logout(logout -> logout.logoutSuccessUrl("/dev/login"));

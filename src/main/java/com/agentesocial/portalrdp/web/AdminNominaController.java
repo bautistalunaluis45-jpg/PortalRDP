@@ -70,6 +70,13 @@ public class AdminNominaController {
 
     // --- Tarifas ---
 
+    /** Acceso directo desde el menú: lista de empleados para elegir a quién editarle la tarifa. */
+    @GetMapping("/tarifas")
+    public String rosterTarifas(Model model) {
+        model.addAttribute("filas", nominaService.rosterTarifas());
+        return "web/admin/tarifas-lista";
+    }
+
     @GetMapping("/empleado/{id}")
     public String tarifas(@PathVariable Long id, Model model) {
         model.addAttribute("vista", nominaService.tarifas(id));

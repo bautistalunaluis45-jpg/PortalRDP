@@ -29,7 +29,6 @@ import com.agentesocial.portalrdp.dominio.Departamento;
 import com.agentesocial.portalrdp.dominio.Empleado;
 import com.agentesocial.portalrdp.dominio.OrigenRegistro;
 import com.agentesocial.portalrdp.dominio.RegistroTiempo;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.infraestructura.PropiedadesAsistencia;
@@ -53,6 +52,8 @@ class AsistenciaAdminServiceTest {
     private CorreccionRegistroRepository correccionRepository;
     @Mock
     private AuditoriaService auditoriaService;
+    @Mock
+    private RecompensaService recompensaService;
 
     private AsistenciaAdminService servicio;
     private Empleado empleado;
@@ -62,11 +63,11 @@ class AsistenciaAdminServiceTest {
         PropiedadesAsistencia propiedades = new PropiedadesAsistencia();
         propiedades.setZonaHorariaPorDefecto(ZONA);
         servicio = new AsistenciaAdminService(empleadoRepository, registroRepository, correccionRepository,
-                auditoriaService, propiedades, Clock.fixed(AHORA, ZoneOffset.UTC));
+                auditoriaService, recompensaService, propiedades, Clock.fixed(AHORA, ZoneOffset.UTC));
 
         Departamento dep = new Departamento("Soporte", "SOP", null);
         ReflectionTestUtils.setField(dep, "id", 10L);
-        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep, Rol.EMPLEADO);
+        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep);
         ReflectionTestUtils.setField(usuario, "id", 1L);
         empleado = new Empleado(usuario, ZONA, LocalDate.of(2026, 1, 1));
         ReflectionTestUtils.setField(empleado, "id", 7L);
@@ -119,6 +120,8 @@ class AsistenciaAdminServiceTest {
 
         assertThat(abierto.getSalidaEn()).isEqualTo(AHORA);
         verify(registroRepository).save(abierto);
+        // Cerrar la jornada materializa horas: debe recalcular recompensas (como registroManual).
+        verify(recompensaService).recalcular(empleado);
         verify(auditoriaService).asistenciaFichajeAdmin(eq(ACTOR_ID), eq(ACTOR), eq(1L), anyString());
     }
 

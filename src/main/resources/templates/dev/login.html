@@ -18,7 +18,7 @@
                 <form th:action="@{/dev/login}" method="post">
                     <input type="hidden" name="correo" th:value="${u.correo}">
                     <button type="submit"
-                            th:text="|Entrar como ${u.nombre} (${u.rol}) — ${u.correo}|">Entrar</button>
+                            th:text="|Entrar como ${u.nombre} — ${u.correo}|">Entrar</button>
                 </form>
             </li>
         </ul>

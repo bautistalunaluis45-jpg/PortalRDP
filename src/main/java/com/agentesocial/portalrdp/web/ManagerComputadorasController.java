@@ -13,8 +13,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.agentesocial.portalrdp.dominio.Rol;
+import com.agentesocial.portalrdp.dominio.Modulo;
 import com.agentesocial.portalrdp.dominio.TipoLanzamiento;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.seguridad.PrincipalPortal;
@@ -78,48 +79,68 @@ public class ManagerComputadorasController {
         return "web/manager/computadoras";
     }
 
+    // Conectar / shadow / desconectar siguen POST-Redirect-GET: el POST deja la emisión u
+    // orden en flash y redirige a una pantalla GET. Así la URL de la barra nunca es una ruta
+    // solo-POST y una recarga ya no provoca un 405 (whitelabel).
+
     @PostMapping("/{id}/conectar")
     public String conectar(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor,
-                           HttpServletRequest http, Model model) {
+                           HttpServletRequest http, RedirectAttributes flash) {
         if (fueraDeAlcance(actor, id)) {
-            model.addAttribute("emision", EmisionLanzamiento.rechazo("No puedes operar computadoras de otro departamento."));
-            return "web/lanzar";
+            flash.addFlashAttribute("emision", EmisionLanzamiento.rechazo("No puedes operar computadoras de otro departamento."));
+        } else {
+            flash.addFlashAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
+                    false, id, TipoLanzamiento.CONECTAR, http.getRemoteAddr()));
         }
-        model.addAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
-                actor.getRol(), id, TipoLanzamiento.CONECTAR, http.getRemoteAddr()));
-        return "web/lanzar";
+        return "redirect:/web/manager/computadoras/" + id + "/lanzar";
     }
 
     @PostMapping("/{id}/shadow")
     public String shadow(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor,
-                         HttpServletRequest http, Model model) {
+                         HttpServletRequest http, RedirectAttributes flash) {
         if (fueraDeAlcance(actor, id)) {
-            model.addAttribute("emision", EmisionLanzamiento.rechazo("No puedes operar computadoras de otro departamento."));
-            return "web/lanzar";
+            flash.addFlashAttribute("emision", EmisionLanzamiento.rechazo("No puedes operar computadoras de otro departamento."));
+        } else {
+            flash.addFlashAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
+                    false, id, TipoLanzamiento.SHADOW, http.getRemoteAddr()));
         }
-        model.addAttribute("emision", lanzamientoService.emitir(actor.getUsuarioId(), actor.getCorreo(),
-                actor.getRol(), id, TipoLanzamiento.SHADOW, http.getRemoteAddr()));
+        return "redirect:/web/manager/computadoras/" + id + "/lanzar";
+    }
+
+    @GetMapping("/{id}/lanzar")
+    public String lanzar(Model model) {
+        if (!model.containsAttribute("emision")) {
+            return "redirect:/web/manager/computadoras";
+        }
         return "web/lanzar";
     }
 
     @PostMapping("/{id}/desconectar")
-    public String desconectar(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor, Model model) {
+    public String desconectar(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor, RedirectAttributes flash) {
         if (fueraDeAlcance(actor, id)) {
-            model.addAttribute("error", "No puedes operar computadoras de otro departamento.");
-            return "web/orden-enviada";
+            flash.addFlashAttribute("error", "No puedes operar computadoras de otro departamento.");
+        } else {
+            try {
+                flash.addFlashAttribute("orden",
+                        ordenAgenteService.ordenarDesconectar(actor.getUsuarioId(), actor.getCorreo(), id));
+            } catch (ReglaNegocioException e) {
+                flash.addFlashAttribute("error", e.getMessage());
+            }
         }
-        try {
-            model.addAttribute("orden",
-                    ordenAgenteService.ordenarDesconectar(actor.getUsuarioId(), actor.getCorreo(), id));
-        } catch (ReglaNegocioException e) {
-            model.addAttribute("error", e.getMessage());
+        return "redirect:/web/manager/computadoras/" + id + "/orden-enviada";
+    }
+
+    @GetMapping("/{id}/orden-enviada")
+    public String ordenEnviada(Model model) {
+        if (!model.containsAttribute("orden") && !model.containsAttribute("error")) {
+            return "redirect:/web/manager/computadoras";
         }
         return "web/orden-enviada";
     }
 
-    /** Departamento al que está acotado el actor, o null si ve todo (manager global / admin). */
+    /** Departamento al que está acotado el actor, o null si ve todo (admin global de acceso remoto). */
     private String departamentoAcotado(PrincipalPortal actor) {
-        return actor.getRol() == Rol.MANAGER_DEPTO
+        return actor.soloDeptoEn(Modulo.ACCESO_REMOTO)
                 ? usuarioService.departamentoNombreDe(actor.getUsuarioId())
                 : null;
     }

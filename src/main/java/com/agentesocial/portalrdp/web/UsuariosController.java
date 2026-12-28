@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import com.agentesocial.portalrdp.dominio.Rol;
+import java.util.List;
+
+import com.agentesocial.portalrdp.dominio.Modulo;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.seguridad.PrincipalPortal;
 import com.agentesocial.portalrdp.servicio.AuditoriaService;
@@ -44,6 +46,7 @@ public class UsuariosController {
     @GetMapping("/nuevo")
     public String formularioNuevo(Model model) {
         model.addAttribute("departamentos", departamentoService.listar());
+        model.addAttribute("modulos", Modulo.values());
         return "web/admin/usuario-form";
     }
 
@@ -51,12 +54,12 @@ public class UsuariosController {
     public String crear(@RequestParam String nombre,
                         @RequestParam String correo,
                         @RequestParam(required = false) Long departamentoId,
-                        @RequestParam(required = false) String rol,
+                        @RequestParam(required = false) List<String> accesos,
                         @AuthenticationPrincipal PrincipalPortal actor,
                         RedirectAttributes flash) {
         try {
-            Long id = usuarioService.crear(nombre, correo, departamentoId, parseRol(rol),
-                    actor.getUsuarioId(), actor.getCorreo());
+            Long id = usuarioService.crear(nombre, correo, departamentoId,
+                    accesos == null ? List.of() : accesos, actor.getUsuarioId(), actor.getCorreo());
             flash.addFlashAttribute("exito", "Usuario creado.");
             return "redirect:/web/admin/usuarios/" + id;
         } catch (ReglaNegocioException e) {
@@ -71,6 +74,7 @@ public class UsuariosController {
             var u = usuarioService.obtener(id);
             model.addAttribute("u", u);
             model.addAttribute("departamentos", departamentoService.listar());
+            model.addAttribute("modulos", Modulo.values());
             model.addAttribute("actividad", auditoriaService.ultimosDeUsuario(id));
             model.addAttribute("ultimoAcceso", auditoriaService.ultimoAcceso(id));
             model.addAttribute("pcsDepartamento", usuarioService.computadorasEnDepartamento(u.departamentoId()));
@@ -97,12 +101,12 @@ public class UsuariosController {
     public String actualizar(@PathVariable Long id,
                              @RequestParam String nombre,
                              @RequestParam(required = false) Long departamentoId,
-                             @RequestParam(required = false) String rol,
+                             @RequestParam(required = false) List<String> accesos,
                              @AuthenticationPrincipal PrincipalPortal actor,
                              RedirectAttributes flash) {
         try {
-            usuarioService.actualizar(id, nombre, departamentoId, parseRol(rol),
-                    actor.getUsuarioId(), actor.getCorreo());
+            usuarioService.actualizar(id, nombre, departamentoId,
+                    accesos == null ? List.of() : accesos, actor.getUsuarioId(), actor.getCorreo());
             flash.addFlashAttribute("exito", "Usuario actualizado.");
         } catch (ReglaNegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
@@ -150,16 +154,5 @@ public class UsuariosController {
             return "redirect:/web/admin/usuarios/" + id;
         }
         return "redirect:/web/admin/usuarios";
-    }
-
-    private static Rol parseRol(String rol) {
-        if (rol == null || rol.isBlank()) {
-            throw new ReglaNegocioException("El rol es obligatorio.");
-        }
-        try {
-            return Rol.valueOf(rol.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            throw new ReglaNegocioException("Rol no válido.");
-        }
     }
 }

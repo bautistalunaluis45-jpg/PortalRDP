@@ -12,8 +12,11 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.Set;
+
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.seguridad.PrincipalPortal;
+import com.agentesocial.portalrdp.servicio.AccesoModuloService;
 import com.agentesocial.portalrdp.servicio.AuditoriaService;
 import com.agentesocial.portalrdp.servicio.UsuarioService;
 
@@ -30,13 +33,16 @@ import jakarta.servlet.http.HttpServletResponse;
 public class DevLoginController {
 
     private final UsuarioService usuarioService;
+    private final AccesoModuloService accesoModuloService;
     private final SecurityContextRepository securityContextRepository;
     private final AuditoriaService auditoriaService;
 
     public DevLoginController(UsuarioService usuarioService,
+                              AccesoModuloService accesoModuloService,
                               SecurityContextRepository securityContextRepository,
                               AuditoriaService auditoriaService) {
         this.usuarioService = usuarioService;
+        this.accesoModuloService = accesoModuloService;
         this.securityContextRepository = securityContextRepository;
         this.auditoriaService = auditoriaService;
     }
@@ -54,9 +60,10 @@ public class DevLoginController {
         Usuario usuario = usuarioService.buscarActivoPorCorreo(correo)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no valido: " + correo));
 
-        PrincipalDev principal = new PrincipalDev(usuario);
+        Set<String> autoridadesModulo = accesoModuloService.autoridadesDe(usuario.getId());
+        PrincipalDev principal = new PrincipalDev(usuario, autoridadesModulo);
         Authentication autenticacion = new UsernamePasswordAuthenticationToken(
-                principal, null, PrincipalPortal.autoridadesDe(usuario));
+                principal, null, PrincipalPortal.comoAutoridades(autoridadesModulo));
 
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();
         contexto.setAuthentication(autenticacion);

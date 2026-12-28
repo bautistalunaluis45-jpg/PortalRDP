@@ -10,25 +10,46 @@ insert into departamento (nombre, codigo) values
 on conflict (nombre) do nothing;
 
 -- Usuarios de demo (dominio del Workspace).
-insert into usuario (nombre, correo, departamento_id, rol, activo)
-select 'Admin Demo', 'admin@healthcarepi.com', d.id, 'ADMIN', true
+insert into usuario (nombre, correo, departamento_id, activo)
+select 'Admin Demo', 'admin@healthcarepi.com', d.id, true
 from departamento d where d.nombre = 'Administracion'
 on conflict (correo) do nothing;
 
-insert into usuario (nombre, correo, departamento_id, rol, activo)
-select 'Manager Demo', 'manager@healthcarepi.com', d.id, 'MANAGER', true
+insert into usuario (nombre, correo, departamento_id, activo)
+select 'Manager Demo', 'manager@healthcarepi.com', d.id, true
 from departamento d where d.nombre = 'Ventas'
 on conflict (correo) do nothing;
 
-insert into usuario (nombre, correo, departamento_id, rol, activo)
-select 'Empleado Demo', 'empleado@healthcarepi.com', d.id, 'EMPLEADO', true
+insert into usuario (nombre, correo, departamento_id, activo)
+select 'Empleado Demo', 'empleado@healthcarepi.com', d.id, true
 from departamento d where d.nombre = 'Soporte'
 on conflict (correo) do nothing;
 
-insert into usuario (nombre, correo, departamento_id, rol, activo)
-select 'Manager Depto Demo', 'mgrdepto@healthcarepi.com', d.id, 'MANAGER_DEPTO', true
+insert into usuario (nombre, correo, departamento_id, activo)
+select 'Manager Depto Demo', 'mgrdepto@healthcarepi.com', d.id, true
 from departamento d where d.nombre = 'Soporte'
 on conflict (correo) do nothing;
+
+-- Accesos por módulo de los usuarios de demo (V21). Idempotente.
+insert into acceso_modulo (usuario_id, modulo, nivel)
+select u.id, x.modulo, x.nivel
+from usuario u
+join (values
+    ('admin@healthcarepi.com',    'PORTAL',        'ADMIN_GLOBAL'),
+    ('admin@healthcarepi.com',    'ACCESO_REMOTO', 'EMPLEADO'),
+    ('admin@healthcarepi.com',    'ACCESO_REMOTO', 'ADMIN_GLOBAL'),
+    ('admin@healthcarepi.com',    'ONTHECLOCK',    'EMPLEADO'),
+    ('admin@healthcarepi.com',    'ONTHECLOCK',    'ADMIN_GLOBAL'),
+    ('manager@healthcarepi.com',  'ACCESO_REMOTO', 'EMPLEADO'),
+    ('manager@healthcarepi.com',  'ACCESO_REMOTO', 'ADMIN_GLOBAL'),
+    ('manager@healthcarepi.com',  'ONTHECLOCK',    'EMPLEADO'),
+    ('empleado@healthcarepi.com', 'ACCESO_REMOTO', 'EMPLEADO'),
+    ('empleado@healthcarepi.com', 'ONTHECLOCK',    'EMPLEADO'),
+    ('mgrdepto@healthcarepi.com', 'ACCESO_REMOTO', 'EMPLEADO'),
+    ('mgrdepto@healthcarepi.com', 'ACCESO_REMOTO', 'ADMIN_DEPTO'),
+    ('mgrdepto@healthcarepi.com', 'ONTHECLOCK',    'EMPLEADO')
+) as x(correo, modulo, nivel) on u.correo = x.correo
+on conflict (usuario_id, modulo, nivel) do nothing;
 
 -- Computadoras. ultimo_latido reciente => LIBRE; sin latido => SIN_CONEXION.
 -- (Direcciones de Tailscale de ejemplo, rango CGNAT 100.64.0.0/10.)

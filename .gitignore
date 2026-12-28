@@ -39,3 +39,5 @@ build/
 helper/**/bin/
 helper/**/obj/
 helper-publicado/
+agente/**/bin/
+agente/**/obj/

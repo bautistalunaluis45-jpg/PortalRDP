@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Mano de obra', 'finanzas-manobra', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">analytics</span><span>OnTheClock · Analítica</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Costo y horas de la empresa</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">
+      <span class="font-semibold text-on-surface" th:text="${vista.rangoTexto()}">Año 2026</span>
+      · <span th:text="${vista.periodos()} + ' periodo(s) de nómina'">0 periodos</span>
+    </p>
+  </div>
+
+  <!-- Selector de año + trimestre -->
+  <div class="flex flex-col gap-space-md">
+    <!-- Años -->
+    <div class="flex flex-wrap items-center gap-space-sm"
+         th:with="pill='px-margin-md py-space-sm rounded-full font-label-md text-label-md transition',on='bg-primary text-on-primary shadow-sm',off='bg-surface-container-high text-on-surface-variant hover:bg-surface-container-highest hover:text-on-surface'">
+      <span class="material-symbols-outlined text-[18px] text-on-surface-variant">calendar_month</span>
+      <a th:each="a : ${vista.anios()}" th:href="@{/web/finanzas/mano-obra(anio=${a})}"
+         th:class="${pill}" th:classappend="${vista.anio() == a} ? ${on} : ${off}" th:text="${a}">2026</a>
+    </div>
+    <!-- Trimestres (drill) -->
+    <div class="flex flex-wrap items-center gap-space-xs"
+         th:with="tab='px-margin-md py-space-xs rounded-lg font-label-md text-label-md transition border',onT='bg-primary-fixed text-on-primary-fixed-variant border-primary/30',offT='bg-surface-container-lowest text-on-surface-variant border-outline-variant hover:bg-surface-container-high'">
+      <a th:href="@{/web/finanzas/mano-obra(anio=${vista.anio()})}"
+         th:class="${tab}" th:classappend="${vista.qSeleccionado() == 0} ? ${onT} : ${offT}">Todo el año</a>
+      <a th:each="n : ${#numbers.sequence(1,4)}" th:href="@{/web/finanzas/mano-obra(anio=${vista.anio()},q=${n})}"
+         th:class="${tab}" th:classappend="${vista.qSeleccionado() == n} ? ${onT} : ${offT}" th:text="'Q' + ${n}">Q1</a>
+    </div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-space-md">
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Costo total (bruto)</span>
+      <span class="font-headline-lg text-[26px] leading-none text-on-surface font-bold" th:text="${vista.costoTotalTexto()}">$0.00</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Horas totales</span>
+      <span class="font-headline-lg text-[26px] leading-none text-on-surface font-bold" th:text="${vista.horasTotalTexto()}">0.00 h</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">FTE (tiempo completo)</span>
+      <span class="font-headline-lg text-[26px] leading-none text-on-surface font-bold" th:text="${vista.fteTexto()}">0.0</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant/70">plantilla equivalente</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Burn rate diario</span>
+      <span class="font-headline-lg text-[26px] leading-none text-on-surface font-bold" th:text="${vista.burnRateTexto()}">$0.00</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant/70">gasto por día</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Costo promedio / empleado</span>
+      <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${vista.costoPromedioTexto()}">$0.00</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Horas promedio / empleado</span>
+      <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${vista.horasPromedioTexto()}">0.00 h</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Costo por hora efectivo</span>
+      <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${vista.costoPorHoraTexto()}">$0.00</span>
+    </div>
+  </div>
+
+  <!-- Tendencia por trimestre: los 4 cuartos del año (clic para filtrar) -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-primary text-xl">bar_chart</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface" th:text="'Costo por trimestre · ' + ${vista.anio()}">Costo por trimestre</h2>
+      <span class="font-label-sm text-label-sm text-on-surface-variant">clic en un trimestre para filtrar</span>
+    </div>
+    <div class="flex items-end justify-around gap-space-md h-48 pt-space-md">
+      <a th:each="t : ${vista.trimestres()}" th:href="@{/web/finanzas/mano-obra(anio=${vista.anio()},q=${t.q()})}"
+         class="flex flex-col items-center justify-end gap-space-xs flex-1 h-full group">
+        <span class="font-label-sm text-label-sm text-on-surface font-semibold" th:text="${t.costoTexto()}">$0.00</span>
+        <div class="w-full max-w-[64px] rounded-t-lg transition-all group-hover:brightness-110"
+             th:classappend="${vista.qSeleccionado() == t.q()} ? 'bg-gradient-to-t from-primary to-primary-container ring-2 ring-primary' : 'bg-gradient-to-t from-secondary to-surface-variant'"
+             th:style="'height:' + ${t.pct()} + '%'" style="min-height:4px"></div>
+        <span class="font-label-md text-label-md" th:classappend="${vista.qSeleccionado() == t.q()} ? 'text-primary font-semibold' : 'text-on-surface-variant'" th:text="${t.etiqueta()}">T1 2026</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant/70" th:text="${t.horasTexto()}">0.00 h</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Sin datos -->
+  <div th:if="${#lists.isEmpty(vista.departamentos())}" class="flex items-center gap-space-md px-margin-md py-margin-md rounded-xl bg-surface-container-low text-on-surface-variant">
+    <span class="material-symbols-outlined">info</span>
+    <p class="font-body-md" th:text="'No hay actividad registrada en ' + ${vista.rangoTexto()} + '.'">Sin datos.</p>
+  </div>
+
+  <!-- Ranking de departamentos -->
+  <div th:unless="${#lists.isEmpty(vista.departamentos())}" class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">domain</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Departamentos por costo</h2>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="d : ${vista.departamentos()}" class="px-space-lg py-space-md border-b border-outline-variant last:border-0 flex flex-col gap-space-xs">
+        <div class="flex items-center justify-between gap-space-md">
+          <span class="font-body-md font-semibold text-on-surface truncate" th:text="${d.nombre()}">Departamento</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface font-semibold shrink-0" th:text="${d.costoTexto()}">$0.00</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+          <div class="h-full rounded-full bg-gradient-to-r from-primary to-primary-container" th:style="'width:' + ${d.pct()} + '%'"></div>
+        </div>
+        <div class="flex items-center gap-gutter-lg font-label-sm text-label-sm text-on-surface-variant">
+          <span th:text="${d.pct()} + '% del total'">0%</span>
+          <span th:text="${d.horasTexto()}">0.00 h</span>
+          <span th:text="${d.empleados()} + ' empleado(s)'">0</span>
+          <span>prom. <span th:text="${d.costoPromedioTexto()}">$0.00</span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top empleados por costo -->
+  <div th:unless="${#lists.isEmpty(vista.topEmpleados())}" class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">leaderboard</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Trabajadores que más costaron</h2>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div th:each="e,it : ${vista.topEmpleados()}" class="flex items-center gap-gutter-lg px-space-lg py-space-md border-b border-outline-variant last:border-0">
+        <span class="w-7 h-7 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center font-label-md text-label-md shrink-0" th:text="${it.count}">1</span>
+        <div class="flex flex-col leading-tight min-w-0 flex-1">
+          <span class="font-body-md font-semibold text-on-surface truncate" th:text="${e.nombre()}">Empleado</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${e.departamento()}">Departamento</span>
+        </div>
+        <div class="flex flex-col items-end leading-tight shrink-0 w-24 text-right">
+          <span class="font-headline-sm text-headline-sm text-on-surface font-bold" th:text="${e.horasTexto()}">0.00 h</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${e.horasPromedioDiaTexto()} + '/día'">0.00 h/día</span>
+        </div>
+        <span class="font-headline-sm text-headline-sm text-on-surface font-semibold shrink-0 w-28 text-right" th:text="${e.costoTexto()}">$0.00</span>
+        <!-- Anillo: % del costo total (dos decimales) -->
+        <div class="relative shrink-0 w-14 h-14" th:title="${e.pctTexto()} + ' del total'">
+          <svg viewBox="0 0 36 36" class="w-14 h-14 -rotate-90">
+            <circle cx="18" cy="18" r="15.915" fill="none" class="stroke-surface-container-high" stroke-width="3.5"></circle>
+            <circle cx="18" cy="18" r="15.915" fill="none" class="stroke-primary" stroke-width="3.5" stroke-linecap="round"
+                    th:attr="stroke-dasharray=${e.pct()} + ', 100'"></circle>
+          </svg>
+          <span class="absolute inset-0 flex items-center justify-center font-label-sm text-[10px] leading-none text-on-surface font-semibold text-center px-0.5" th:text="${e.pctTexto()}">0.00%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

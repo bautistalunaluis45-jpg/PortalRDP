@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Suscripciones', 'suscripciones-catalogo', ~{::contenido})}">
+<body>
+
+<!-- ===== Fragmento de formulario (alta y edición) ===== -->
+<form th:fragment="formulario(accion, s, usuarios)" th:action="${accion}" method="post" autocomplete="off" class="flex flex-col gap-space-md p-margin-md">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-space-md">
+    <div class="flex flex-col gap-space-xs sm:col-span-2">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Nombre</label>
+      <input type="text" name="nombre" required maxlength="120" th:value="${s != null ? s.nombre() : ''}" placeholder="Ej. Microsoft 365"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Proveedor</label>
+      <input type="text" name="proveedor" maxlength="120" th:value="${s != null ? s.proveedor() : ''}" placeholder="Microsoft"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Categoría</label>
+      <input type="text" name="categoria" maxlength="60" th:value="${s != null ? s.categoria() : ''}" placeholder="Ofimática"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Modelo de costo</label>
+      <select name="modelo" class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+        <option value="MONTO_FIJO" th:selected="${s != null and s.modeloValor() == 'MONTO_FIJO'}">Monto fijo</option>
+        <option value="POR_ASIENTO" th:selected="${s != null and s.modeloValor() == 'POR_ASIENTO'}">Por asiento</option>
+      </select>
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Ciclo</label>
+      <select name="ciclo" class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+        <option value="MENSUAL" th:selected="${s == null or s.cicloValor() == 'MENSUAL'}">Mensual</option>
+        <option value="TRIMESTRAL" th:selected="${s != null and s.cicloValor() == 'TRIMESTRAL'}">Trimestral</option>
+        <option value="ANUAL" th:selected="${s != null and s.cicloValor() == 'ANUAL'}">Anual</option>
+      </select>
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Monto por ciclo <span class="normal-case text-on-surface-variant/70">(USD · «Monto fijo»)</span></label>
+      <input type="text" name="monto" th:value="${s != null ? s.montoValor() : ''}" placeholder="500.00"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Precio por asiento <span class="normal-case text-on-surface-variant/70">(USD · «Por asiento»)</span></label>
+      <input type="text" name="precioAsiento" th:value="${s != null ? s.precioAsientoValor() : ''}" placeholder="12.50"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Asientos comprados</label>
+      <input type="number" name="asientosComprados" min="0" th:value="${s != null ? s.asientosComprados() : 0}"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Asientos usados</label>
+      <input type="number" name="asientosUsados" min="0" th:value="${s != null ? s.asientosUsados() : 0}"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Inicio</label>
+      <input type="date" name="fechaInicio" th:value="${s != null ? s.fechaInicioIso() : ''}"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Renovación</label>
+      <input type="date" name="fechaRenovacion" th:value="${s != null ? s.fechaRenovacionIso() : ''}"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+
+    <!-- Credenciales -->
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Correo / cuenta</label>
+      <input type="email" name="correo" maxlength="200" th:value="${s != null ? s.correo() : ''}" placeholder="cuenta@empresa.com"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+    <div class="flex flex-col gap-space-xs">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Contraseña</label>
+      <input type="password" name="password" autocomplete="new-password"
+             th:placeholder="${s != null and s.tieneCredencial()} ? '•••••• (dejar vacío para no cambiar)' : 'Se guardará cifrada'"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+
+    <label class="flex items-center gap-space-sm cursor-pointer">
+      <input type="checkbox" name="activa" value="true" th:checked="${s == null or s.activa()}" class="w-5 h-5 rounded accent-primary">
+      <span class="font-body-md text-on-surface">Activa</span>
+    </label>
+    <label class="flex items-center gap-space-sm cursor-pointer">
+      <input type="checkbox" name="renovacionAutomatica" value="true" th:checked="${s != null and s.renovacionAutomatica()}" class="w-5 h-5 rounded accent-primary">
+      <span class="font-body-md text-on-surface">Renovación automática</span>
+    </label>
+
+    <div class="flex flex-col gap-space-xs sm:col-span-2">
+      <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Nota</label>
+      <input type="text" name="nota" maxlength="300" th:value="${s != null ? s.nota() : ''}" placeholder="Opcional"
+             class="h-10 rounded-lg border border-outline-variant bg-surface-container-lowest px-space-md text-on-surface focus:outline-none focus:ring-2 focus:ring-primary">
+    </div>
+  </div>
+
+  <!-- Acceso a credenciales -->
+  <div class="flex flex-col gap-space-xs">
+    <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Quién puede ver las credenciales</label>
+    <div class="flex flex-wrap gap-space-md p-space-md rounded-lg bg-surface-container-low">
+      <span th:if="${#lists.isEmpty(usuarios)}" class="font-label-sm text-label-sm text-on-surface-variant">No hay usuarios.</span>
+      <label th:each="u : ${usuarios}" class="flex items-center gap-space-xs cursor-pointer">
+        <input type="checkbox" name="accesos" th:value="${u.id()}"
+               th:checked="${s != null and s.grantIds().contains(u.id())}" class="w-4 h-4 rounded accent-primary">
+        <span class="font-label-md text-label-md text-on-surface" th:text="${u.nombre()}">Usuario</span>
+      </label>
+    </div>
+  </div>
+
+  <div class="flex justify-end">
+    <button type="submit" class="flex items-center gap-space-sm px-margin-md py-space-md rounded-full bg-primary text-on-primary font-semibold shadow-sm hover:brightness-110 transition">
+      <span class="material-symbols-outlined text-[20px]">save</span>Guardar
+    </button>
+  </div>
+</form>
+
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">subscriptions</span><span>Licencias de software</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Suscripciones</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Catálogo, costo recurrente, credenciales y accesos. Moneda: USD.</p>
+  </div>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-space-md">
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Gasto mensual</span>
+      <span class="font-headline-lg text-[26px] leading-none text-on-surface font-bold" th:text="${vista.gastoMensualTexto()}">$0.00</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant/70">anualizado <span th:text="${vista.gastoAnualTexto()}">$0.00</span></span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Comprometido (auto-renovación)</span>
+      <span class="font-headline-lg text-[26px] leading-none text-on-surface font-bold" th:text="${vista.gastoComprometidoTexto()}">$0.00</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant/70">se cobra sí o sí / mes</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Utilización de asientos</span>
+      <span class="font-headline-lg text-[26px] leading-none text-on-surface font-bold" th:text="${vista.utilizacionMediaPct()} + '%'">0%</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant/70" th:text="${vista.asientosUsados()} + ' de ' + ${vista.asientosComprados()} + ' usados'">0 de 0</span>
+    </div>
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-xs">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Desperdicio</span>
+      <span class="font-headline-lg text-[26px] leading-none text-error font-bold" th:text="${vista.desperdicioMensualTexto()}">$0.00</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant/70">al mes · anual <span th:text="${vista.desperdicioAnualTexto()}">$0.00</span></span>
+    </div>
+  </div>
+
+  <!-- Próximas renovaciones -->
+  <div th:unless="${#lists.isEmpty(vista.proximasRenovaciones())}" class="rounded-xl bg-secondary-fixed/40 p-margin-md flex flex-col gap-space-sm">
+    <div class="flex items-center gap-space-sm text-on-surface">
+      <span class="material-symbols-outlined text-[20px]">event_upcoming</span>
+      <span class="font-headline-sm text-headline-sm">Próximas renovaciones (60 días)</span>
+    </div>
+    <div th:each="r : ${vista.proximasRenovaciones()}" class="flex items-center justify-between gap-space-md py-space-xs border-b border-outline-variant/30 last:border-0">
+      <span class="font-body-md text-on-surface" th:text="${r.nombre()}">Nombre</span>
+      <div class="flex items-center gap-gutter-lg font-label-sm text-label-sm text-on-surface-variant">
+        <span th:text="${r.fechaTexto()}">01/01/2026</span>
+        <span class="font-semibold" th:classappend="${r.dias() <= 14} ? 'text-error' : 'text-on-surface'" th:text="'en ' + ${r.dias()} + ' d'">en 5 d</span>
+        <span th:text="${r.costoMensualTexto()}">$0.00</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Agregar -->
+  <details class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden group">
+    <summary class="flex items-center gap-space-sm px-margin-md py-space-md cursor-pointer select-none list-none [&amp;::-webkit-details-marker]:hidden text-on-surface font-semibold">
+      <span class="material-symbols-outlined text-[20px] text-primary">add_circle</span>Agregar suscripción
+      <span class="material-symbols-outlined text-[18px] ml-auto transition-transform group-open:rotate-180">expand_more</span>
+    </summary>
+    <div class="border-t border-outline-variant/40">
+      <div th:replace="~{::formulario(${'/web/suscripciones'}, ${null}, ${vista.usuarios()})}">formulario</div>
+    </div>
+  </details>
+
+  <!-- Catálogo -->
+  <div class="flex flex-col gap-space-md">
+    <div class="flex items-center gap-space-sm">
+      <span class="material-symbols-outlined text-secondary text-xl">inventory_2</span>
+      <h2 class="font-headline-sm text-headline-sm text-on-surface">Catálogo</h2>
+    </div>
+    <p th:if="${#lists.isEmpty(vista.suscripciones())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Aún no hay suscripciones. Agrega la primera arriba.
+    </p>
+    <div th:each="s : ${vista.suscripciones()}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden"
+         th:classappend="${s.activa()} ? '' : 'opacity-60'">
+      <div class="flex items-center justify-between gap-space-md px-space-lg py-space-md">
+        <div class="flex flex-col leading-tight min-w-0">
+          <div class="flex items-center gap-space-sm flex-wrap">
+            <span class="font-body-md font-semibold text-on-surface truncate" th:text="${s.nombre()}">Nombre</span>
+            <span th:if="${s.renovacionAutomatica()}" class="px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[10px] font-semibold">Auto-renueva</span>
+            <span th:if="${s.vencida()}" class="px-space-sm py-0.5 rounded-full bg-error-container text-on-error-container text-[10px] font-semibold">Vencida</span>
+            <span th:unless="${s.activa()}" class="px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-semibold">Inactiva</span>
+          </div>
+          <span class="font-label-sm text-label-sm text-on-surface-variant truncate">
+            <span th:if="${s.proveedor()}" th:text="${s.proveedor()}">Proveedor</span>
+            <span th:text="'· ' + ${s.modeloTexto()} + ' · ' + ${s.cicloTexto()}">· modelo · ciclo</span>
+          </span>
+        </div>
+        <div class="flex flex-col items-end shrink-0">
+          <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${s.costoMensualTexto()}">$0.00</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant">/mes · <span th:text="${s.costoAnualTexto()}">$0.00</span>/año</span>
+        </div>
+      </div>
+
+      <!-- Asientos / utilización -->
+      <div th:if="${s.porAsiento()}" class="px-space-lg pb-space-md flex flex-col gap-space-xs">
+        <div class="flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
+          <span th:text="${s.asientosUsados()} + ' / ' + ${s.asientosComprados()} + ' asientos usados'">0/0</span>
+          <span th:if="${s.tieneDesperdicio()}" class="text-error" th:text="${s.asientosLibres()} + ' sin usar · ' + ${s.desperdicioMensualTexto()} + '/mes'">sin usar</span>
+        </div>
+        <div class="w-full h-2 rounded-full bg-surface-container-high overflow-hidden">
+          <div class="h-full rounded-full" th:classappend="${s.utilizacionPct() >= 70} ? 'bg-tertiary' : 'bg-error'" th:style="'width:' + ${s.utilizacionPct()} + '%'"></div>
+        </div>
+      </div>
+
+      <!-- Credenciales -->
+      <div th:if="${s.correo() != null or s.tieneCredencial()}" class="px-space-lg pb-space-md flex flex-col gap-space-xs">
+        <div class="flex items-center gap-space-md flex-wrap font-label-md text-label-md text-on-surface-variant">
+          <span th:if="${s.correo()}" class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">mail</span><span th:text="${s.correo()}">correo</span></span>
+          <span th:if="${s.tieneCredencial()}" class="flex items-center gap-space-xs">
+            <span class="material-symbols-outlined text-[16px]">password</span>
+            <input type="text" readonly value="••••••••" th:id="'pw-' + ${s.id()}" class="w-40 bg-transparent border-b border-outline-variant text-on-surface">
+            <button type="button" class="text-primary" th:data-id="${s.id()}" data-act="show" title="Mostrar"><span class="material-symbols-outlined text-[18px]">visibility</span></button>
+            <button type="button" class="text-primary" th:data-id="${s.id()}" data-act="copy" title="Copiar"><span class="material-symbols-outlined text-[18px]">content_copy</span></button>
+          </span>
+          <span th:unless="${s.tieneCredencial()}" class="text-on-surface-variant/70">Sin contraseña guardada</span>
+        </div>
+        <span th:if="${s.granteesTexto()}" class="font-label-sm text-label-sm text-on-surface-variant/80">Acceso: <span th:text="${s.granteesTexto()}">usuarios</span></span>
+      </div>
+
+      <!-- Pie: renovación + acciones -->
+      <div class="px-space-lg py-space-sm border-t border-outline-variant/40 flex items-center justify-between gap-space-md">
+        <span class="font-label-sm text-label-sm text-on-surface-variant">
+          <span th:if="${s.renovacionTexto()}" th:text="'Renueva ' + ${s.renovacionTexto()}">Renueva</span>
+          <span th:unless="${s.renovacionTexto()}">Sin fecha de renovación</span>
+        </span>
+        <div class="flex items-center gap-space-sm">
+          <details class="editable">
+            <summary class="flex items-center gap-space-xs cursor-pointer select-none list-none [&amp;::-webkit-details-marker]:hidden text-primary font-label-md text-label-md">
+              <span class="material-symbols-outlined text-[18px]">edit</span>Editar
+            </summary>
+          </details>
+          <form th:action="@{'/web/suscripciones/' + ${s.id()} + '/eliminar'}" method="post"
+                onsubmit="return confirm('¿Eliminar esta suscripción? No se puede deshacer.');">
+            <button type="submit" class="flex items-center gap-space-xs text-error font-label-md text-label-md hover:text-on-error-container">
+              <span class="material-symbols-outlined text-[18px]">delete</span>Eliminar
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Formulario de edición (oculto) -->
+      <div class="hidden" th:id="'edit-' + ${s.id()}">
+        <div class="border-t border-outline-variant/40 bg-surface-container-low">
+          <div th:replace="~{::formulario(${'/web/suscripciones/' + s.id()}, ${s}, ${vista.usuarios()})}">formulario edición</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script th:inline="none">
+    // Toggle de edición
+    document.querySelectorAll('details.editable > summary').forEach(function (sum) {
+      sum.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var card = sum.closest('.rounded-xl');
+        var panel = card ? card.querySelector('[id^="edit-"]') : null;
+        if (panel) { panel.classList.toggle('hidden'); }
+      });
+    });
+    // Mostrar / copiar contraseña
+    function pedir(id) {
+      return fetch('/web/suscripciones/' + id + '/credencial', { credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error('sin acceso'); return r.text(); });
+    }
+    document.querySelectorAll('button[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.getAttribute('data-id');
+        var act = b.getAttribute('data-act');
+        var inp = document.getElementById('pw-' + id);
+        pedir(id).then(function (pw) {
+          if (act === 'copy') {
+            navigator.clipboard.writeText(pw);
+            if (inp) { inp.value = 'copiada ✓'; setTimeout(function () { inp.value = '••••••••'; }, 1500); }
+          } else {
+            if (inp) { inp.value = (inp.value === pw) ? '••••••••' : pw; }
+          }
+        }).catch(function () { if (inp) { inp.value = 'sin acceso'; } });
+      });
+    });
+  </script>
+
+</div>
+</body>
+</html>

@@ -28,7 +28,6 @@ import com.agentesocial.portalrdp.dominio.Computadora;
 import com.agentesocial.portalrdp.dominio.EstadoLanzamiento;
 import com.agentesocial.portalrdp.dominio.EstadoSesion;
 import com.agentesocial.portalrdp.dominio.Lanzamiento;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.SesionRdp;
 import com.agentesocial.portalrdp.dominio.SonidoRdp;
 import com.agentesocial.portalrdp.dominio.TipoLanzamiento;
@@ -83,7 +82,7 @@ class LanzamientoServiceTest {
         when(visibilidadService.puedeVer(10L, 5L)).thenReturn(true);
         when(usuarioRepository.findById(10L)).thenReturn(Optional.of(mock(Usuario.class)));
 
-        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", Rol.EMPLEADO, 5L,
+        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", true, 5L,
                 TipoLanzamiento.CONECTAR, "100.0.0.9");
 
         assertThat(r.exito()).isTrue();
@@ -101,7 +100,7 @@ class LanzamientoServiceTest {
                 .thenReturn(Optional.of(mock(SesionRdp.class)));
         when(visibilidadService.puedeVer(10L, 5L)).thenReturn(true);
 
-        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", Rol.EMPLEADO, 5L,
+        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", true, 5L,
                 TipoLanzamiento.CONECTAR, "ip");
 
         assertThat(r.exito()).isFalse();
@@ -118,7 +117,7 @@ class LanzamientoServiceTest {
                 .thenReturn(Optional.empty());
         when(visibilidadService.puedeVer(10L, 5L)).thenReturn(false);
 
-        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", Rol.EMPLEADO, 5L,
+        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", true, 5L,
                 TipoLanzamiento.CONECTAR, "ip");
 
         assertThat(r.exito()).isFalse();
@@ -132,7 +131,7 @@ class LanzamientoServiceTest {
         when(sesionRepository.findFirstByComputadora_IdAndEstadoAndFinEnIsNull(5L, EstadoSesion.ACTIVA))
                 .thenReturn(Optional.of(mock(SesionRdp.class)));
 
-        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", Rol.EMPLEADO, 5L,
+        EmisionLanzamiento r = servicio().emitir(10L, "e@x.com", true, 5L,
                 TipoLanzamiento.SHADOW, "ip");
 
         assertThat(r.exito()).isFalse();
@@ -150,7 +149,7 @@ class LanzamientoServiceTest {
                 .thenReturn(Optional.of(s));
         when(usuarioRepository.findById(2L)).thenReturn(Optional.of(mock(Usuario.class)));
 
-        EmisionLanzamiento r = servicio().emitir(2L, "m@x.com", Rol.MANAGER, 5L,
+        EmisionLanzamiento r = servicio().emitir(2L, "m@x.com", false, 5L,
                 TipoLanzamiento.SHADOW, "ip");
 
         assertThat(r.exito()).isTrue();
@@ -170,7 +169,7 @@ class LanzamientoServiceTest {
                 .thenReturn(Optional.of(s));
         when(usuarioRepository.findById(2L)).thenReturn(Optional.of(mock(Usuario.class)));
 
-        EmisionLanzamiento r = servicio().emitir(2L, "m@x.com", Rol.MANAGER, 5L,
+        EmisionLanzamiento r = servicio().emitir(2L, "m@x.com", false, 5L,
                 TipoLanzamiento.CONECTAR, "ip");
 
         assertThat(r.exito()).isTrue();

@@ -2,19 +2,19 @@ package com.agentesocial.portalrdp.seguridad;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.OidcUserInfo;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 
 /**
  * Principal del login con Google: envuelve al OidcUser de Google y le agrega la
- * identidad y el rol del usuario del portal. Las autoridades salen del rol del
- * portal, no de Google.
+ * identidad y las concesiones por módulo del usuario del portal. Las autoridades
+ * salen de esas concesiones, no de Google.
  */
 public class UsuarioOidcPrincipal implements OidcUser, PrincipalPortal {
 
@@ -22,16 +22,16 @@ public class UsuarioOidcPrincipal implements OidcUser, PrincipalPortal {
     private final Long usuarioId;
     private final String nombre;
     private final String correo;
-    private final Rol rol;
+    private final Set<String> autoridadesModulo;
     private final Collection<GrantedAuthority> autoridades;
 
-    public UsuarioOidcPrincipal(OidcUser delegado, Usuario usuario) {
+    public UsuarioOidcPrincipal(OidcUser delegado, Usuario usuario, Set<String> autoridadesModulo) {
         this.delegado = delegado;
         this.usuarioId = usuario.getId();
         this.nombre = usuario.getNombre();
         this.correo = usuario.getCorreo();
-        this.rol = usuario.getRol();
-        this.autoridades = PrincipalPortal.autoridadesDe(usuario);
+        this.autoridadesModulo = Set.copyOf(autoridadesModulo);
+        this.autoridades = PrincipalPortal.comoAutoridades(this.autoridadesModulo);
     }
 
     // --- PrincipalPortal ---
@@ -52,8 +52,8 @@ public class UsuarioOidcPrincipal implements OidcUser, PrincipalPortal {
     }
 
     @Override
-    public Rol getRol() {
-        return rol;
+    public Set<String> getAutoridadesModulo() {
+        return autoridadesModulo;
     }
 
     // --- OidcUser / OAuth2User ---

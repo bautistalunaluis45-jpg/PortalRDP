@@ -78,7 +78,7 @@
           <tr class="bg-surface-container-low/60 text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider">
             <th class="py-space-md px-space-lg font-semibold">Usuario</th>
             <th class="py-space-md px-space-lg font-semibold">Departamento</th>
-            <th class="py-space-md px-space-lg font-semibold">Rol</th>
+            <th class="py-space-md px-space-lg font-semibold">Accesos</th>
             <th class="py-space-md px-space-lg font-semibold">Estado</th>
             <th class="py-space-md px-space-lg font-semibold text-right">Acciones</th>
           </tr>
@@ -103,9 +103,12 @@
               <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container-high text-on-surface-variant font-label-md text-label-md font-medium" th:text="${u.departamentoNombre()}">Depto</span>
             </td>
             <td class="py-space-md px-space-lg">
-              <span class="inline-flex items-center px-2 py-0.5 rounded-full font-label-sm text-label-sm font-semibold"
-                    th:classappend="${u.rol().name() == 'ADMIN'} ? 'bg-primary-fixed text-on-primary-fixed-variant' : (${u.rol().name() == 'MANAGER'} ? 'bg-secondary-container text-on-secondary-container' : 'bg-surface-container text-on-surface-variant')"
-                    th:text="${u.rolEtiqueta()}">Rol</span>
+              <span th:if="${u.sinAccesos()}" class="font-body-sm text-body-sm text-on-surface-variant">Sin accesos</span>
+              <div th:unless="${u.sinAccesos()}" class="flex flex-wrap gap-1 max-w-xs">
+                <span th:each="et : ${u.etiquetasAccesos()}"
+                      class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label-sm text-label-sm font-medium"
+                      th:text="${et}">Acceso</span>
+              </div>
             </td>
             <td class="py-space-md px-space-lg">
               <span th:if="${u.activo()}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-tertiary-container/15 text-tertiary font-label-sm text-label-sm font-semibold">

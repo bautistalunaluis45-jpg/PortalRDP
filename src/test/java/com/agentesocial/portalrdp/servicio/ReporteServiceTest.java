@@ -26,7 +26,6 @@ import com.agentesocial.portalrdp.dominio.Departamento;
 import com.agentesocial.portalrdp.dominio.Empleado;
 import com.agentesocial.portalrdp.dominio.ReporteDiario;
 import com.agentesocial.portalrdp.dominio.RevisionReporte;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.infraestructura.SanitizadorHtml;
@@ -56,7 +55,7 @@ class ReporteServiceTest {
                 new SanitizadorHtml(), Clock.fixed(AHORA, ZoneOffset.UTC));
         Departamento dep = new Departamento("Soporte", "SOP", null);
         ReflectionTestUtils.setField(dep, "id", 10L);
-        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep, Rol.EMPLEADO);
+        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep);
         ReflectionTestUtils.setField(usuario, "id", 1L);
         empleado = new Empleado(usuario, ZONA, LocalDate.of(2026, 1, 1));
         ReflectionTestUtils.setField(empleado, "id", 7L);

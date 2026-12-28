@@ -49,6 +49,13 @@ public interface RegistroTiempoRepository
     List<RegistroTiempo> findByFechaLaboralBetweenAndSalidaEnIsNotNullAndAnuladoEnIsNull(
             LocalDate inicio, LocalDate fin);
 
+    /** Todas las jornadas cerradas y no anuladas del empleado (para acumular recompensas). */
+    List<RegistroTiempo> findByEmpleado_IdAndSalidaEnIsNotNullAndAnuladoEnIsNull(Long empleadoId);
+
+    /** Fecha laboral más antigua registrada (no anulada), para el selector de años de la analítica. */
+    @Query("select min(r.fechaLaboral) from RegistroTiempo r where r.anuladoEn is null")
+    LocalDate primeraFechaLaboral();
+
     /** Jornadas abiertas (no anuladas) en un periodo: impiden cerrar la nomina. */
     long countByFechaLaboralBetweenAndSalidaEnIsNullAndAnuladoEnIsNull(LocalDate inicio, LocalDate fin);
 }

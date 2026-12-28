@@ -43,13 +43,33 @@ public class EmpleadoService {
         return empleadoRepository.findByUsuario_Id(usuarioId).orElseGet(() -> {
             Usuario usuario = usuarioRepository.findById(usuarioId)
                     .orElseThrow(() -> new ReglaNegocioException("Usuario no encontrado."));
-            ZoneId zona = ZoneId.of(propiedades.getZonaHorariaPorDefecto());
-            Empleado nuevo = new Empleado(usuario, propiedades.getZonaHorariaPorDefecto(),
-                    LocalDate.ofInstant(reloj.instant(), zona));
-            if (propiedades.getLimiteDiarioMinPorDefecto() > 0) {
-                nuevo.setLimiteDiarioMin(propiedades.getLimiteDiarioMinPorDefecto());
-            }
-            return empleadoRepository.save(nuevo);
+            return crearPara(usuario);
         });
+    }
+
+    /** Crea el perfil de empleado de un usuario (p. ej. recien dado de alta). */
+    @Transactional
+    public Empleado crearPara(Usuario usuario) {
+        ZoneId zona = ZoneId.of(propiedades.getZonaHorariaPorDefecto());
+        Empleado nuevo = new Empleado(usuario, propiedades.getZonaHorariaPorDefecto(),
+                LocalDate.ofInstant(reloj.instant(), zona));
+        return empleadoRepository.save(nuevo);
+    }
+
+    /**
+     * Garantiza que todo usuario del portal tenga perfil de empleado (todos los
+     * usuarios son empleados, incluidos admin y managers). Idempotente; devuelve
+     * cuantos perfiles se crearon.
+     */
+    @Transactional
+    public int asegurarPerfilDeTodos() {
+        int creados = 0;
+        for (Usuario u : usuarioRepository.findAll()) {
+            if (empleadoRepository.findByUsuario_Id(u.getId()).isEmpty()) {
+                crearPara(u);
+                creados++;
+            }
+        }
+        return creados;
     }
 }

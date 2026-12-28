@@ -39,187 +39,138 @@
         <span class="text-[9.5px] uppercase tracking-[0.2em] text-on-surface-variant font-semibold mt-0.5">Platform</span>
       </div>
       <span class="ml-auto px-2 py-0.5 bg-primary-fixed text-on-primary-fixed-variant text-[10px] rounded-DEFAULT uppercase tracking-wider font-semibold"
-            th:text="${usuario == null ? 'PORTAL' : (usuario.rol.name() == 'ADMIN' ? 'ADMIN' : (usuario.rol.name() == 'MANAGER' ? 'MANAGER' : (usuario.rol.name() == 'MANAGER_DEPTO' ? 'DEPTO' : 'PORTAL')))}">ADMIN</span>
+            th:text="${usuario == null ? 'PORTAL' : (usuario.puedePortalAdmin() ? 'ADMIN' : (usuario.puedeAccesoRemotoAdmin() or usuario.puedeOnTheClockAdmin() ? 'STAFF' : 'PORTAL'))}">ADMIN</span>
     </div>
 
-    <!-- Menú ADMIN -->
-    <nav th:if="${usuario != null and usuario.rol.name() == 'ADMIN'}" class="flex flex-col gap-1 px-space-md mt-space-sm"
+    <!-- Menú adaptativo por autoridades (MODULO:NIVEL). Una sola estructura para todos. -->
+    <nav th:if="${usuario != null}" class="flex flex-col gap-1 px-space-md mt-space-sm"
          th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold shadow-md shadow-primary/20',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',grp='flex items-center justify-between px-space-md py-space-sm rounded-lg transition-colors cursor-pointer select-none list-none [&amp;::-webkit-details-marker]:hidden',sub='flex flex-col gap-1 mt-1 mb-1 ml-[1.15rem] pl-space-sm border-l border-outline-variant/40'">
-      <a th:classappend="${activo == 'resumen'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/resumen}">
+
+      <!-- Resumen en vivo: operadores de acceso remoto -->
+      <a th:if="${usuario.puedeAccesoRemotoAdmin()}" th:classappend="${activo == 'resumen'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/resumen}">
         <span class="material-symbols-outlined text-[20px]">insights</span><span class="font-body-md">Resumen</span>
       </a>
 
       <!-- Grupo OnTheClock -->
-      <details class="group" th:open="${activo == 'asistencia' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina'}">
-        <summary th:class="${grp}" th:classappend="${activo == 'asistencia' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina'} ? 'text-on-surface font-semibold' : ${inact}">
+      <details class="group" th:if="${usuario.puedeOnTheClockEmpleado() or usuario.puedeOnTheClockAdmin()}" th:open="${activo == 'asistencia' or activo == 'mis-estadisticas' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'llegadas' or activo == 'recompensas' or activo == 'recompensas-admin'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'asistencia' or activo == 'mis-estadisticas' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'llegadas' or activo == 'recompensas' or activo == 'recompensas-admin'} ? 'text-on-surface font-semibold' : ${inact}">
           <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">schedule</span><span class="font-body-md">OnTheClock</span></span>
           <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
         </summary>
         <div th:class="${sub}">
-          <a th:classappend="${activo == 'asistencia'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/asistencia}">
+          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'asistencia'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/asistencia}">
             <span class="material-symbols-outlined text-[20px]">punch_clock</span><span class="font-body-md">Mi asistencia</span>
           </a>
-          <a th:classappend="${activo == 'supervision'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/asistencia}">
-            <span class="material-symbols-outlined text-[20px]">supervisor_account</span><span class="font-body-md">Supervisión</span>
-          </a>
-          <a th:classappend="${activo == 'reportes'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/reportes}">
+          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'reportes'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/reportes}">
             <span class="material-symbols-outlined text-[20px]">edit_note</span><span class="font-body-md">Mi reporte</span>
           </a>
-          <a th:classappend="${activo == 'reportes-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/reportes}">
+          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'llegadas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/llegadas}">
+            <span class="material-symbols-outlined text-[20px]">location_on</span><span class="font-body-md">Mis llegadas</span>
+          </a>
+          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'recompensas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/recompensas}">
+            <span class="material-symbols-outlined text-[20px]">redeem</span><span class="font-body-md">Mis vacaciones</span>
+          </a>
+          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'mis-estadisticas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/mis-estadisticas}">
+            <span class="material-symbols-outlined text-[20px]">query_stats</span><span class="font-body-md">Mis estadísticas</span>
+          </a>
+          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'supervision'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/asistencia}">
+            <span class="material-symbols-outlined text-[20px]">supervisor_account</span><span class="font-body-md">Supervisión</span>
+          </a>
+          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'reportes-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/reportes}">
             <span class="material-symbols-outlined text-[20px]">description</span><span class="font-body-md">Reportes del equipo</span>
           </a>
-          <a th:classappend="${activo == 'ubicacion'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/ubicacion}">
+          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'ubicacion'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/ubicacion}">
             <span class="material-symbols-outlined text-[20px]">location_on</span><span class="font-body-md">Ubicación</span>
           </a>
-          <a th:classappend="${activo == 'nomina'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina}">
+          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'nomina'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina}">
             <span class="material-symbols-outlined text-[20px]">payments</span><span class="font-body-md">Nómina</span>
+          </a>
+          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'tarifas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina/tarifas}">
+            <span class="material-symbols-outlined text-[20px]">sell</span><span class="font-body-md">Tarifas</span>
+          </a>
+          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'recompensas-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/recompensas}">
+            <span class="material-symbols-outlined text-[20px]">redeem</span><span class="font-body-md">Recompensas</span>
+          </a>
+        </div>
+      </details>
+
+      <!-- Grupo Finanzas (costos de la empresa) -->
+      <details class="group" th:if="${usuario.puedeFinanzas()}" th:open="${activo == 'finanzas-resumen' or activo == 'finanzas-manobra' or activo == 'finanzas-suscripciones'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'finanzas-resumen' or activo == 'finanzas-manobra' or activo == 'finanzas-suscripciones'} ? 'text-on-surface font-semibold' : ${inact}">
+          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">payments</span><span class="font-body-md">Finanzas</span></span>
+          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+        </summary>
+        <div th:class="${sub}">
+          <a th:classappend="${activo == 'finanzas-resumen'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/finanzas/resumen}">
+            <span class="material-symbols-outlined text-[20px]">dashboard</span><span class="font-body-md">Resumen</span>
+          </a>
+          <a th:classappend="${activo == 'finanzas-manobra'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/finanzas/mano-obra}">
+            <span class="material-symbols-outlined text-[20px]">groups</span><span class="font-body-md">Mano de obra</span>
+          </a>
+        </div>
+      </details>
+
+      <!-- Grupo Suscripciones (licencias de software) -->
+      <details class="group" th:if="${usuario.puedeSuscripciones()}" th:open="${activo == 'suscripciones-catalogo' or activo == 'suscripciones-accesos'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'suscripciones-catalogo' or activo == 'suscripciones-accesos'} ? 'text-on-surface font-semibold' : ${inact}">
+          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">subscriptions</span><span class="font-body-md">Suscripciones</span></span>
+          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+        </summary>
+        <div th:class="${sub}">
+          <a th:if="${usuario.puedeSuscripcionesAdmin()}" th:classappend="${activo == 'suscripciones-catalogo'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/suscripciones}">
+            <span class="material-symbols-outlined text-[20px]">inventory_2</span><span class="font-body-md">Catálogo</span>
+          </a>
+          <a th:if="${usuario.puedeSuscripcionesEmpleado()}" th:classappend="${activo == 'suscripciones-accesos'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/suscripciones/mis-accesos}">
+            <span class="material-symbols-outlined text-[20px]">key</span><span class="font-body-md">Mis accesos</span>
           </a>
         </div>
       </details>
 
       <!-- Grupo Acceso remoto -->
-      <details class="group" th:open="${activo == 'computadoras' or activo == 'usuarios' or activo == 'departamentos' or activo == 'accesos-temporales' or activo == 'auditoria' or activo == 'preferencias'}">
-        <summary th:class="${grp}" th:classappend="${activo == 'computadoras' or activo == 'usuarios' or activo == 'departamentos' or activo == 'accesos-temporales' or activo == 'auditoria' or activo == 'preferencias'} ? 'text-on-surface font-semibold' : ${inact}">
+      <details class="group" th:if="${usuario.puedeAccesoRemotoEmpleado() or usuario.puedeAccesoRemotoAdmin()}" th:open="${activo == 'mis-computadoras' or activo == 'computadoras' or activo == 'accesos-temporales' or activo == 'preferencias'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'mis-computadoras' or activo == 'computadoras' or activo == 'accesos-temporales' or activo == 'preferencias'} ? 'text-on-surface font-semibold' : ${inact}">
           <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">lan</span><span class="font-body-md">Acceso remoto</span></span>
           <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
         </summary>
         <div th:class="${sub}">
-          <a th:classappend="${activo == 'computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/computadoras}">
+          <a th:if="${usuario.puedeAccesoRemotoEmpleado()}" th:classappend="${activo == 'mis-computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/mis-computadoras}">
+            <span class="material-symbols-outlined text-[20px]">desktop_windows</span><span class="font-body-md">Mis computadoras</span>
+          </a>
+          <!-- Admin global: CRUD completo (con monitor y operación). Admin de depto: solo operación. -->
+          <a th:if="${usuario.puedeAccesoRemotoGlobal()}" th:classappend="${activo == 'computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/computadoras}">
             <span class="material-symbols-outlined text-[20px]">monitor</span><span class="font-body-md">Computadoras</span>
           </a>
+          <a th:if="${usuario.puedeAccesoRemotoAdmin() and !usuario.puedeAccesoRemotoGlobal()}" th:classappend="${activo == 'computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/manager/computadoras}">
+            <span class="material-symbols-outlined text-[20px]">monitor</span><span class="font-body-md">Computadoras</span>
+          </a>
+          <a th:if="${usuario.puedeAccesoRemotoGlobal()}" th:classappend="${activo == 'accesos-temporales'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/accesos-temporales}">
+            <span class="material-symbols-outlined text-[20px]">timer</span><span class="font-body-md">Accesos temporales</span>
+          </a>
+          <a th:if="${usuario.puedeAccesoRemotoEmpleado()}" th:classappend="${activo == 'preferencias'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/preferencias}">
+            <span class="material-symbols-outlined text-[20px]">tune</span><span class="font-body-md">Preferencias</span>
+          </a>
+        </div>
+      </details>
+
+      <!-- Grupo Portal (administración) -->
+      <details class="group" th:if="${usuario.puedePortalAdmin()}" th:open="${activo == 'usuarios' or activo == 'departamentos' or activo == 'auditoria'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'usuarios' or activo == 'departamentos' or activo == 'auditoria'} ? 'text-on-surface font-semibold' : ${inact}">
+          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">admin_panel_settings</span><span class="font-body-md">Portal</span></span>
+          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+        </summary>
+        <div th:class="${sub}">
           <a th:classappend="${activo == 'usuarios'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/usuarios}">
             <span class="material-symbols-outlined text-[20px]">group</span><span class="font-body-md">Usuarios</span>
           </a>
           <a th:classappend="${activo == 'departamentos'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/departamentos}">
             <span class="material-symbols-outlined text-[20px]">domain</span><span class="font-body-md">Departamentos</span>
           </a>
-          <a th:classappend="${activo == 'accesos-temporales'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/accesos-temporales}">
-            <span class="material-symbols-outlined text-[20px]">timer</span><span class="font-body-md">Accesos temporales</span>
-          </a>
           <a th:classappend="${activo == 'auditoria'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/auditoria}">
             <span class="material-symbols-outlined text-[20px]">policy</span><span class="font-body-md">Auditoría</span>
           </a>
-          <a th:classappend="${activo == 'preferencias'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/preferencias}">
-            <span class="material-symbols-outlined text-[20px]">tune</span><span class="font-body-md">Preferencias</span>
-          </a>
         </div>
       </details>
 
-      <a th:classappend="${activo == 'ayuda'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/ayuda}">
-        <span class="material-symbols-outlined text-[20px]">help</span><span class="font-body-md">Ayuda</span>
-      </a>
-    </nav>
-    <!-- Menú MANAGER GLOBAL: administración completa de OnTheClock + PCs de todos los deptos -->
-    <nav th:if="${usuario != null and usuario.rol.name() == 'MANAGER'}" class="flex flex-col gap-1 px-space-md mt-space-sm"
-         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold shadow-md shadow-primary/20',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',grp='flex items-center justify-between px-space-md py-space-sm rounded-lg transition-colors cursor-pointer select-none list-none [&amp;::-webkit-details-marker]:hidden',sub='flex flex-col gap-1 mt-1 mb-1 ml-[1.15rem] pl-space-sm border-l border-outline-variant/40'">
-      <a th:classappend="${activo == 'resumen'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/resumen}">
-        <span class="material-symbols-outlined text-[20px]">insights</span><span class="font-body-md">Resumen</span>
-      </a>
-
-      <!-- Grupo OnTheClock (administración completa) -->
-      <details class="group" th:open="${activo == 'asistencia' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina'}">
-        <summary th:class="${grp}" th:classappend="${activo == 'asistencia' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina'} ? 'text-on-surface font-semibold' : ${inact}">
-          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">schedule</span><span class="font-body-md">OnTheClock</span></span>
-          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
-        </summary>
-        <div th:class="${sub}">
-          <a th:classappend="${activo == 'asistencia'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/asistencia}">
-            <span class="material-symbols-outlined text-[20px]">punch_clock</span><span class="font-body-md">Mi asistencia</span>
-          </a>
-          <a th:classappend="${activo == 'supervision'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/asistencia}">
-            <span class="material-symbols-outlined text-[20px]">supervisor_account</span><span class="font-body-md">Supervisión</span>
-          </a>
-          <a th:classappend="${activo == 'reportes'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/reportes}">
-            <span class="material-symbols-outlined text-[20px]">edit_note</span><span class="font-body-md">Mi reporte</span>
-          </a>
-          <a th:classappend="${activo == 'reportes-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/reportes}">
-            <span class="material-symbols-outlined text-[20px]">description</span><span class="font-body-md">Reportes del equipo</span>
-          </a>
-          <a th:classappend="${activo == 'ubicacion'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/ubicacion}">
-            <span class="material-symbols-outlined text-[20px]">location_on</span><span class="font-body-md">Ubicación</span>
-          </a>
-          <a th:classappend="${activo == 'nomina'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina}">
-            <span class="material-symbols-outlined text-[20px]">payments</span><span class="font-body-md">Nómina</span>
-          </a>
-        </div>
-      </details>
-
-      <a th:classappend="${activo == 'computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/manager/computadoras}">
-        <span class="material-symbols-outlined text-[20px]">monitor</span><span class="font-body-md">Computadoras</span>
-      </a>
-      <a th:classappend="${activo == 'preferencias'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/preferencias}">
-        <span class="material-symbols-outlined text-[20px]">tune</span><span class="font-body-md">Preferencias</span>
-      </a>
-      <a th:classappend="${activo == 'ayuda'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/ayuda}">
-        <span class="material-symbols-outlined text-[20px]">help</span><span class="font-body-md">Ayuda</span>
-      </a>
-    </nav>
-
-    <!-- Menú MANAGER DE DEPARTAMENTO: OnTheClock como empleado + PCs de su departamento -->
-    <nav th:if="${usuario != null and usuario.rol.name() == 'MANAGER_DEPTO'}" class="flex flex-col gap-1 px-space-md mt-space-sm"
-         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold shadow-md shadow-primary/20',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',grp='flex items-center justify-between px-space-md py-space-sm rounded-lg transition-colors cursor-pointer select-none list-none [&amp;::-webkit-details-marker]:hidden',sub='flex flex-col gap-1 mt-1 mb-1 ml-[1.15rem] pl-space-sm border-l border-outline-variant/40'">
-      <a th:classappend="${activo == 'resumen'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/resumen}">
-        <span class="material-symbols-outlined text-[20px]">insights</span><span class="font-body-md">Resumen</span>
-      </a>
-
-      <!-- Grupo OnTheClock (solo lo suyo, como empleado) -->
-      <details class="group" th:open="${activo == 'asistencia' or activo == 'reportes' or activo == 'llegadas'}">
-        <summary th:class="${grp}" th:classappend="${activo == 'asistencia' or activo == 'reportes' or activo == 'llegadas'} ? 'text-on-surface font-semibold' : ${inact}">
-          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">schedule</span><span class="font-body-md">OnTheClock</span></span>
-          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
-        </summary>
-        <div th:class="${sub}">
-          <a th:classappend="${activo == 'asistencia'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/asistencia}">
-            <span class="material-symbols-outlined text-[20px]">punch_clock</span><span class="font-body-md">Asistencia</span>
-          </a>
-          <a th:classappend="${activo == 'reportes'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/reportes}">
-            <span class="material-symbols-outlined text-[20px]">description</span><span class="font-body-md">Reportes</span>
-          </a>
-          <a th:classappend="${activo == 'llegadas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/llegadas}">
-            <span class="material-symbols-outlined text-[20px]">location_on</span><span class="font-body-md">Llegadas</span>
-          </a>
-        </div>
-      </details>
-
-      <a th:classappend="${activo == 'computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/manager/computadoras}">
-        <span class="material-symbols-outlined text-[20px]">monitor</span><span class="font-body-md">Computadoras</span>
-      </a>
-      <a th:classappend="${activo == 'preferencias'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/preferencias}">
-        <span class="material-symbols-outlined text-[20px]">tune</span><span class="font-body-md">Preferencias</span>
-      </a>
-      <a th:classappend="${activo == 'ayuda'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/ayuda}">
-        <span class="material-symbols-outlined text-[20px]">help</span><span class="font-body-md">Ayuda</span>
-      </a>
-    </nav>
-    <!-- Menú EMPLEADO -->
-    <nav th:if="${usuario == null or usuario.rol.name() == 'EMPLEADO'}" class="flex flex-col gap-1 px-space-md mt-space-sm"
-         th:with="base='flex items-center gap-space-md px-space-md py-space-sm rounded-lg transition-colors',act='bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold shadow-md shadow-primary/20',inact='text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',grp='flex items-center justify-between px-space-md py-space-sm rounded-lg transition-colors cursor-pointer select-none list-none [&amp;::-webkit-details-marker]:hidden',sub='flex flex-col gap-1 mt-1 mb-1 ml-[1.15rem] pl-space-sm border-l border-outline-variant/40'">
-
-      <!-- Grupo OnTheClock -->
-      <details class="group" th:open="${activo == null or activo == 'asistencia' or activo == 'reportes' or activo == 'llegadas'}">
-        <summary th:class="${grp}" th:classappend="${activo == 'asistencia' or activo == 'reportes' or activo == 'llegadas'} ? 'text-on-surface font-semibold' : ${inact}">
-          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">schedule</span><span class="font-body-md">OnTheClock</span></span>
-          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
-        </summary>
-        <div th:class="${sub}">
-          <a th:classappend="${activo == 'asistencia'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/asistencia}">
-            <span class="material-symbols-outlined text-[20px]">punch_clock</span><span class="font-body-md">Asistencia</span>
-          </a>
-          <a th:classappend="${activo == 'reportes'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/reportes}">
-            <span class="material-symbols-outlined text-[20px]">description</span><span class="font-body-md">Reportes</span>
-          </a>
-          <a th:classappend="${activo == 'llegadas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/llegadas}">
-            <span class="material-symbols-outlined text-[20px]">location_on</span><span class="font-body-md">Llegadas</span>
-          </a>
-        </div>
-      </details>
-
-      <a th:classappend="${activo == 'mis-computadoras'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/mis-computadoras}">
-        <span class="material-symbols-outlined text-[20px]">desktop_windows</span><span class="font-body-md">Mis computadoras</span>
-      </a>
-      <a th:classappend="${activo == 'preferencias'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/preferencias}">
-        <span class="material-symbols-outlined text-[20px]">tune</span><span class="font-body-md">Preferencias</span>
-      </a>
       <a th:classappend="${activo == 'ayuda'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/ayuda}">
         <span class="material-symbols-outlined text-[20px]">help</span><span class="font-body-md">Ayuda</span>
       </a>
@@ -233,7 +184,7 @@
       </div>
       <div class="flex flex-col min-w-0">
         <span class="font-headline-sm text-body-sm text-on-surface truncate" th:text="${usuario != null ? usuario.nombre : 'Administrador'}">Admin</span>
-        <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${usuario != null ? usuario.rol : ''}">ADMIN</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${usuario != null ? usuario.correo : ''}">correo</span>
       </div>
     </div>
     <div class="flex items-center justify-end pt-space-xs mt-space-xs border-t border-outline-variant/30">

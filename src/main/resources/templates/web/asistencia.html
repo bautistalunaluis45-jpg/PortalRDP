@@ -112,12 +112,17 @@
       <div class="flex items-start gap-gutter-lg">
         <div class="flex flex-col items-end">
           <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total</span>
-          <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${timesheet.totalTexto()}">0.00 h</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface font-semibold whitespace-nowrap" th:text="${timesheet.totalGeneralTexto()}">0.00 h</span>
+          <!-- Desglose: trabajado + vacaciones (solo si hubo vacaciones en el periodo) -->
+          <span th:if="${timesheet.tieneVacaciones()}" class="text-[10px] text-on-surface-variant mt-0.5 text-right leading-tight">
+            Trabajado <span class="font-semibold text-on-surface" th:text="${timesheet.totalTexto()}">0.00 h</span>
+            · Vacaciones <span class="font-semibold text-tertiary" th:text="${timesheet.vacacionesTexto()}">0.00 h</span>
+          </span>
         </div>
         <div th:if="${timesheet.generadoTexto() != null}" class="flex flex-col items-end">
           <span class="font-label-sm text-label-sm text-on-surface-variant uppercase"
                 th:text="${timesheet.periodoCerrado()} ? 'Generado' : 'Generado hasta ahora'">Generado</span>
-          <span class="font-headline-sm text-headline-sm text-tertiary font-semibold" th:text="${timesheet.generadoTexto()}">$0.00</span>
+          <span class="font-headline-sm text-headline-sm text-tertiary font-semibold whitespace-nowrap" th:text="${timesheet.generadoTexto()}">$0.00</span>
           <span class="text-[10px] text-on-surface-variant mt-0.5"
                 th:text="${timesheet.periodoCerrado()} ? 'bruto · antes de impuestos' : 'estimado · antes de impuestos'">estimado · antes de impuestos</span>
         </div>
@@ -152,6 +157,18 @@
           <span th:if="${p.abierto()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">En curso</span>
         </div>
         <span class="font-body-md text-on-surface font-semibold" th:text="${p.horasTexto()}">0.00 h</span>
+      </div>
+      <!-- Vacaciones tomadas ese día: línea aparte, no cuenta como horas trabajadas -->
+      <div th:each="v : ${d.vacaciones()}" class="flex items-center justify-between px-space-lg py-space-sm border-b border-outline-variant last:border-0 bg-secondary-fixed/40">
+        <div class="flex items-center gap-space-md min-w-0">
+          <span class="material-symbols-outlined text-[20px] text-tertiary shrink-0">beach_access</span>
+          <div class="flex flex-col leading-tight min-w-0">
+            <span class="font-body-md font-semibold text-on-surface">Vacaciones pagadas</span>
+            <span th:if="${v.nota() != null}" class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${v.nota()}">nota</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant/70">Pagadas a tu tarifa · cuentan para el generado</span>
+          </div>
+        </div>
+        <span class="font-body-md font-semibold text-tertiary" th:text="${v.cantidadTexto()}">0.00 h</span>
       </div>
     </div>
   </div>

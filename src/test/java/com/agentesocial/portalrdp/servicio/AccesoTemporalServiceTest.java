@@ -26,7 +26,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.agentesocial.portalrdp.dominio.AccesoTemporal;
 import com.agentesocial.portalrdp.dominio.Computadora;
 import com.agentesocial.portalrdp.dominio.Departamento;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.repositorio.AccesoTemporalRepository;
@@ -57,7 +56,7 @@ class AccesoTemporalServiceTest {
                 computadoraRepository, Clock.fixed(AHORA, ZoneOffset.UTC), auditoriaService);
         Departamento dep = new Departamento("Soporte", "SOP", null);
         ReflectionTestUtils.setField(dep, "id", 10L);
-        empleado = new Usuario("Ana", "ana@healthcarepi.com", dep, Rol.EMPLEADO);
+        empleado = new Usuario("Ana", "ana@healthcarepi.com", dep);
         ReflectionTestUtils.setField(empleado, "id", 2L);
         pc = new Computadora("PC-1", dep, "100.1.1.1");
         ReflectionTestUtils.setField(pc, "id", 5L);

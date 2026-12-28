@@ -20,17 +20,14 @@ import com.agentesocial.portalrdp.api.dto.LatidoResponse;
 import com.agentesocial.portalrdp.api.dto.OrdenDto;
 import com.agentesocial.portalrdp.api.dto.SesionDto;
 import com.agentesocial.portalrdp.dominio.Computadora;
-import com.agentesocial.portalrdp.dominio.EstadoLanzamiento;
 import com.agentesocial.portalrdp.dominio.EstadoOrden;
 import com.agentesocial.portalrdp.dominio.EstadoSesion;
 import com.agentesocial.portalrdp.dominio.OrdenAgente;
 import com.agentesocial.portalrdp.dominio.SesionRdp;
-import com.agentesocial.portalrdp.dominio.TipoLanzamiento;
 import com.agentesocial.portalrdp.excepcion.AgenteNoAutorizadoException;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.infraestructura.Tokens;
 import com.agentesocial.portalrdp.repositorio.ComputadoraRepository;
-import com.agentesocial.portalrdp.repositorio.LanzamientoRepository;
 import com.agentesocial.portalrdp.repositorio.OrdenAgenteRepository;
 import com.agentesocial.portalrdp.repositorio.SesionRdpRepository;
 import com.agentesocial.portalrdp.repositorio.UsuarioRepository;
@@ -45,7 +42,6 @@ public class AgenteService {
     private final ComputadoraRepository computadoraRepository;
     private final SesionRdpRepository sesionRepository;
     private final OrdenAgenteRepository ordenRepository;
-    private final LanzamientoRepository lanzamientoRepository;
     private final UsuarioRepository usuarioRepository;
     private final AuditoriaService auditoriaService;
     private final Clock reloj;
@@ -53,14 +49,12 @@ public class AgenteService {
     public AgenteService(ComputadoraRepository computadoraRepository,
                          SesionRdpRepository sesionRepository,
                          OrdenAgenteRepository ordenRepository,
-                         LanzamientoRepository lanzamientoRepository,
                          UsuarioRepository usuarioRepository,
                          AuditoriaService auditoriaService,
                          Clock reloj) {
         this.computadoraRepository = computadoraRepository;
         this.sesionRepository = sesionRepository;
         this.ordenRepository = ordenRepository;
-        this.lanzamientoRepository = lanzamientoRepository;
         this.usuarioRepository = usuarioRepository;
         this.auditoriaService = auditoriaService;
         this.reloj = reloj;
@@ -104,10 +98,10 @@ public class AgenteService {
             // cuenta de Windows compartida la misma sesión (id_sesion_windows) persiste entre
             // desconexión/reconexión de personas distintas, así que congelar el primer usuario la
             // dejaría atribuida para siempre a quien entró primero. Se resuelve el ip_origen actual
-            // a un usuario (1º lanzamiento CONECTAR canjeado con ese ip_helper; 2º IP de Tailscale
-            // fija, V20) y se actualiza aunque ya tuviera valor. Si no resuelve a nadie (o la
-            // sesión desconectada no reporta IP), se CONSERVA la atribución previa (no se borra).
-            Long atribuido = resolverUsuarioPorIp(computadora.getId(), dto.ipOrigen());
+            // a un usuario por su IP de Tailscale fija (V20) y se actualiza aunque ya tuviera valor.
+            // Si no resuelve a nadie (o la sesión desconectada no reporta IP), se CONSERVA la
+            // atribución previa (no se borra).
+            Long atribuido = resolverUsuarioPorIp(dto.ipOrigen());
             if (atribuido != null && !atribuido.equals(sesion.getUsuarioAtribuidoId())) {
                 sesion.setUsuarioAtribuidoId(atribuido);
             }
@@ -139,19 +133,15 @@ public class AgenteService {
 
     /**
      * Resuelve la IP de origen reportada por el agente al usuario del portal que está conectado
-     * desde ella, o null si no se puede determinar. Prioridad: (1) lanzamiento CONECTAR canjeado
-     * de esta PC cuyo ip_helper coincide (señal explícita y más fuerte); (2) IP de Tailscale fija
-     * asignada a un empleado activo (V20). Null si la IP viene vacía o no casa con nada.
+     * desde ella, o null si no se puede determinar. Atribución ÚNICA por IP de Tailscale fija
+     * asignada a un empleado activo (V20): la IP de origen tiene que casar exactamente con un
+     * `usuario.ip_tailscale`. Null si la IP viene vacía o no casa con nadie. (Decisión del dueño:
+     * aunque la conexión se lance desde el launcher, la atribución NO usa el lanzamiento; solo la
+     * IP. El launcher sigue funcionando para conectar, pero no interviene en la atribución.)
      */
-    private Long resolverUsuarioPorIp(Long computadoraId, String ipOrigen) {
+    private Long resolverUsuarioPorIp(String ipOrigen) {
         if (!StringUtils.hasText(ipOrigen)) {
             return null;
-        }
-        var lanzamiento = lanzamientoRepository
-                .findFirstByComputadora_IdAndTipoAndEstadoAndIpHelperOrderByCanjeadoEnDesc(
-                        computadoraId, TipoLanzamiento.CONECTAR, EstadoLanzamiento.CANJEADO, ipOrigen);
-        if (lanzamiento.isPresent()) {
-            return lanzamiento.get().getUsuario().getId();
         }
         return usuarioRepository.findByIpTailscaleAndActivoTrue(ipOrigen)
                 .map(u -> u.getId())

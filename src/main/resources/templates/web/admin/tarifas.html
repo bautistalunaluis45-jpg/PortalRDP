@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/admin-layout :: documento('Tarifas', 'nomina', ~{::contenido})}">
+      th:replace="~{fragments/admin-layout :: documento('Tarifas', 'tarifas', ~{::contenido})}">
 <body>
 <div th:fragment="contenido" class="max-w-3xl w-full mx-auto flex flex-col gap-space-lg">
 
-  <a th:href="@{/web/admin/nomina}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
-    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a nómina
+  <a th:href="@{/web/admin/nomina/tarifas}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a tarifas
   </a>
 
   <!-- Avisos -->

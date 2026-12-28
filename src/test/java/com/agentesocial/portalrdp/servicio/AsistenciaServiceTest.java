@@ -29,7 +29,6 @@ import com.agentesocial.portalrdp.dominio.Departamento;
 import com.agentesocial.portalrdp.dominio.Empleado;
 import com.agentesocial.portalrdp.dominio.OrigenRegistro;
 import com.agentesocial.portalrdp.dominio.RegistroTiempo;
-import com.agentesocial.portalrdp.dominio.Rol;
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.infraestructura.PropiedadesAsistencia;
@@ -46,7 +45,11 @@ class AsistenciaServiceTest {
     @Mock
     private RegistroTiempoRepository registroRepository;
     @Mock
+    private com.agentesocial.portalrdp.repositorio.MovimientoVacacionesRepository movimientoRepository;
+    @Mock
     private NominaService nominaService;
+    @Mock
+    private RecompensaService recompensaService;
 
     private AsistenciaService servicio;
     private Empleado empleado;
@@ -56,12 +59,12 @@ class AsistenciaServiceTest {
         PropiedadesAsistencia propiedades = new PropiedadesAsistencia();
         propiedades.setPeriodoInicio(LocalDate.of(2026, 9, 21));
         propiedades.setPeriodoDias(14);
-        servicio = new AsistenciaService(empleadoService, registroRepository, nominaService, propiedades,
-                Clock.fixed(AHORA, ZoneOffset.UTC));
+        servicio = new AsistenciaService(empleadoService, registroRepository, movimientoRepository, nominaService,
+                recompensaService, propiedades, Clock.fixed(AHORA, ZoneOffset.UTC));
 
         Departamento dep = new Departamento("Soporte", "SOP", null);
         ReflectionTestUtils.setField(dep, "id", 10L);
-        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep, Rol.EMPLEADO);
+        Usuario usuario = new Usuario("Ana", "ana@healthcarepi.com", dep);
         ReflectionTestUtils.setField(usuario, "id", 1L);
         empleado = new Empleado(usuario, ZONA, LocalDate.of(2026, 1, 1));
         ReflectionTestUtils.setField(empleado, "id", 7L);
@@ -163,5 +166,13 @@ class AsistenciaServiceTest {
         assertThat(ts.dias().get(0).diaSemana()).isEqualTo("Lunes");
         assertThat(ts.dias().get(0).totalTexto()).isEqualTo("2.00 h");
         assertThat(ts.dias().get(0).punches()).hasSize(1);
+    }
+
+    @Test
+    void entrarRechazaSiElEmpleadoEstaInactivo() {
+        empleado.setActivo(false);
+
+        assertThatThrownBy(() -> servicio.entrar(1L)).isInstanceOf(ReglaNegocioException.class);
+        verify(registroRepository, never()).save(any());
     }
 }

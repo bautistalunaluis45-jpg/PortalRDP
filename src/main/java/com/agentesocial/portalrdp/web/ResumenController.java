@@ -5,7 +5,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
-import com.agentesocial.portalrdp.dominio.Rol;
+import com.agentesocial.portalrdp.dominio.Modulo;
 import com.agentesocial.portalrdp.seguridad.PrincipalPortal;
 import com.agentesocial.portalrdp.servicio.ResumenService;
 import com.agentesocial.portalrdp.servicio.UsuarioService;
@@ -24,7 +24,7 @@ public class ResumenController {
 
     @GetMapping("/web/resumen")
     public String resumen(@AuthenticationPrincipal PrincipalPortal usuario, Model model) {
-        String departamento = usuario.getRol() == Rol.MANAGER_DEPTO
+        String departamento = usuario.soloDeptoEn(Modulo.ACCESO_REMOTO)
                 ? usuarioService.departamentoNombreDe(usuario.getUsuarioId())
                 : null;
         model.addAttribute("r", resumenService.enVivo(departamento));

@@ -29,6 +29,7 @@ import com.agentesocial.portalrdp.infraestructura.PropiedadesAsistencia;
 import com.agentesocial.portalrdp.repositorio.CierrePeriodoPagoRepository;
 import com.agentesocial.portalrdp.repositorio.CierrePeriodoRepository;
 import com.agentesocial.portalrdp.repositorio.EmpleadoRepository;
+import com.agentesocial.portalrdp.repositorio.MovimientoVacacionesRepository;
 import com.agentesocial.portalrdp.repositorio.RegistroTiempoRepository;
 import com.agentesocial.portalrdp.repositorio.TarifaEmpleadoRepository;
 
@@ -44,6 +45,7 @@ public class NominaService {
 
     private final EmpleadoRepository empleadoRepository;
     private final RegistroTiempoRepository registroRepository;
+    private final MovimientoVacacionesRepository movimientoRepository;
     private final TarifaEmpleadoRepository tarifaRepository;
     private final CierrePeriodoRepository cierreRepository;
     private final CierrePeriodoPagoRepository pagoRepository;
@@ -53,6 +55,7 @@ public class NominaService {
 
     public NominaService(EmpleadoRepository empleadoRepository,
                          RegistroTiempoRepository registroRepository,
+                         MovimientoVacacionesRepository movimientoRepository,
                          TarifaEmpleadoRepository tarifaRepository,
                          CierrePeriodoRepository cierreRepository,
                          CierrePeriodoPagoRepository pagoRepository,
@@ -61,6 +64,7 @@ public class NominaService {
                          Clock reloj) {
         this.empleadoRepository = empleadoRepository;
         this.registroRepository = registroRepository;
+        this.movimientoRepository = movimientoRepository;
         this.tarifaRepository = tarifaRepository;
         this.cierreRepository = cierreRepository;
         this.pagoRepository = pagoRepository;
@@ -207,6 +211,25 @@ public class NominaService {
         return new TarifasEmpleadoVista(empleadoId, empleado.getUsuario().getNombre(), moneda, tarifas);
     }
 
+    /** Lista de empleados con su tarifa vigente actual, para el acceso directo a tarifas. */
+    @Transactional(readOnly = true)
+    public List<TarifaRosterVista> rosterTarifas() {
+        String moneda = propiedades.getMonedaPorDefecto();
+        LocalDate hoy = LocalDate.ofInstant(reloj.instant(), ZoneId.of(propiedades.getZonaHorariaPorDefecto()));
+        List<TarifaRosterVista> filas = new ArrayList<>();
+        for (Empleado e : empleadoRepository.listarConUsuario()) {
+            TarifaEmpleado t = tarifaRepository
+                    .findTopByEmpleado_IdAndVigenteDesdeLessThanEqualOrderByVigenteDesdeDesc(e.getId(), hoy)
+                    .orElse(null);
+            String depto = e.getUsuario().getDepartamento() != null
+                    ? e.getUsuario().getDepartamento().getNombre() : "—";
+            String texto = t == null ? "Sin tarifa"
+                    : moneda(t.getMontoCentavos(), moneda) + (t.getTipo() == TipoTarifa.HORA ? "/h" : " quincenal");
+            filas.add(new TarifaRosterVista(e.getId(), e.getUsuario().getNombre(), depto, texto, t == null));
+        }
+        return filas;
+    }
+
     @Transactional
     public void agregarTarifa(Long empleadoId, TipoTarifa tipo, String monto, LocalDate vigenteDesde, Long actorId) {
         Empleado empleado = empleadoRepository.findById(empleadoId)
@@ -241,6 +264,20 @@ public class NominaService {
         return sb.toString();
     }
 
+    /**
+     * Costo y horas por empleado en un periodo (trabajado + vacaciones pagadas),
+     * para la analítica. Reutiliza el mismo cálculo que la nómina, así los números
+     * cuadran con lo que se paga.
+     */
+    @Transactional(readOnly = true)
+    public List<CostoEmpleadoPeriodo> costosDePeriodo(PeriodoNomina periodo) {
+        List<CostoEmpleadoPeriodo> out = new ArrayList<>();
+        for (CalculoFila c : calcularFilas(periodo)) {
+            out.add(new CostoEmpleadoPeriodo(c.empleado().getId(), c.centesimas(), c.pagoCentavos()));
+        }
+        return out;
+    }
+
     // --- Internos ---
 
     private List<CalculoFila> calcularFilas(PeriodoNomina periodo) {
@@ -254,9 +291,16 @@ public class NominaService {
             centesimas.merge(empId, Horas.centesimas(Duration.between(r.getEntradaEn(), r.getSalidaEn())), Long::sum);
             dias.computeIfAbsent(empId, k -> new HashSet<>()).add(r.getFechaLaboral());
         }
+        // Vacaciones pagadas del periodo: se suman a las horas a pagar (a la tarifa del empleado).
+        Map<Long, Long> vacaciones = new HashMap<>();
+        for (Object[] fila : movimientoRepository.vacacionCentesimasPorEmpleado(periodo.inicio(), periodo.fin())) {
+            vacaciones.put((Long) fila[0], ((Number) fila[1]).longValue());
+        }
         List<CalculoFila> filas = new ArrayList<>();
         for (Empleado e : empleadoRepository.listarConUsuario()) {
-            long cent = centesimas.getOrDefault(e.getId(), 0L);
+            long trabajado = centesimas.getOrDefault(e.getId(), 0L);
+            long vac = vacaciones.getOrDefault(e.getId(), 0L);
+            long cent = trabajado + vac; // horas pagadas = trabajado + vacaciones
             int d = dias.getOrDefault(e.getId(), Set.of()).size();
             TarifaEmpleado tarifa = tarifaRepository
                     .findTopByEmpleado_IdAndVigenteDesdeLessThanEqualOrderByVigenteDesdeDesc(e.getId(), periodo.fin())
@@ -299,8 +343,21 @@ public class NominaService {
     }
 
     private static String csv(String valor) {
-        String v = valor == null ? "" : valor.replace("\"", "\"\"");
+        String v = valor == null ? "" : neutralizarFormula(valor);
+        v = v.replace("\"", "\"\"");
         return "\"" + v + "\"";
+    }
+
+    /**
+     * Evita la inyección de fórmulas (CSV injection): una celda que empieza por
+     * {@code = + - @} (o tab/CR) la evalúa Excel/Sheets como fórmula aunque vaya
+     * entrecomillada. Se antepone un apóstrofo para que se trate como texto.
+     */
+    static String neutralizarFormula(String valor) {
+        if (!valor.isEmpty() && "=+-@\t\r".indexOf(valor.charAt(0)) >= 0) {
+            return "'" + valor;
+        }
+        return valor;
     }
 
     /** Cálculo intermedio por empleado dentro de un periodo (horas en centésimas). */

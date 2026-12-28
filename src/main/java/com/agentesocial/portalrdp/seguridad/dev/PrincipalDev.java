@@ -1,6 +1,7 @@
 package com.agentesocial.portalrdp.seguridad.dev;
 
-import com.agentesocial.portalrdp.dominio.Rol;
+import java.util.Set;
+
 import com.agentesocial.portalrdp.dominio.Usuario;
 import com.agentesocial.portalrdp.seguridad.PrincipalPortal;
 
@@ -10,13 +11,13 @@ public class PrincipalDev implements PrincipalPortal {
     private final Long usuarioId;
     private final String nombre;
     private final String correo;
-    private final Rol rol;
+    private final Set<String> autoridadesModulo;
 
-    public PrincipalDev(Usuario usuario) {
+    public PrincipalDev(Usuario usuario, Set<String> autoridadesModulo) {
         this.usuarioId = usuario.getId();
         this.nombre = usuario.getNombre();
         this.correo = usuario.getCorreo();
-        this.rol = usuario.getRol();
+        this.autoridadesModulo = Set.copyOf(autoridadesModulo);
     }
 
     @Override
@@ -35,7 +36,7 @@ public class PrincipalDev implements PrincipalPortal {
     }
 
     @Override
-    public Rol getRol() {
-        return rol;
+    public Set<String> getAutoridadesModulo() {
+        return autoridadesModulo;
     }
 }
