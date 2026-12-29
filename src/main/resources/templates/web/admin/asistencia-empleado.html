@@ -63,6 +63,14 @@
          class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
         <span class="material-symbols-outlined text-[20px]">chevron_right</span>
       </a>
+      <!-- Salto directo a cualquier periodo por fecha -->
+      <form method="get" th:action="@{/web/admin/asistencia/empleado/{id}(id=${vista.empleadoId()})}" class="flex items-center gap-space-xs ml-space-sm">
+        <label class="flex items-center gap-space-xs font-label-sm text-label-sm text-on-surface-variant" title="Ir al periodo que contiene esta fecha">
+          <span class="material-symbols-outlined text-[18px]">event</span>
+          <input type="date" name="periodo" th:value="${vista.inicioIso()}" onchange="this.form.submit()"
+                 class="px-space-sm py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+        </label>
+      </form>
     </div>
     <div class="flex flex-col items-end">
       <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total trabajado</span>
