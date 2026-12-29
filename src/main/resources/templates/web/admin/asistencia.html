@@ -59,7 +59,8 @@
         <div class="flex items-center gap-space-lg">
           <span class="font-body-md text-on-surface-variant">desde <span class="font-semibold text-on-surface" th:text="${f.horaEntradaTexto()}">09:00</span></span>
           <form th:action="@{/web/admin/asistencia/empleado/{id}/salir(id=${f.empleadoId()})}" method="post"
-                th:onsubmit="|return confirm('¿Registrar la salida de ${f.nombre()} ahora?')|">
+                th:attr="data-nombre=${f.nombre()}"
+                onsubmit="return confirm('¿Registrar la salida de ' + this.dataset.nombre + ' ahora?')">
             <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-error-container text-on-error-container font-label-md text-label-md font-semibold hover:brightness-105">
               <span class="material-symbols-outlined text-[16px]">logout</span>Salida
             </button>
@@ -107,13 +108,15 @@
                   <span class="material-symbols-outlined text-[16px]">list_alt</span>Ver jornadas
                 </a>
                 <form th:if="${r.fichado()}" th:action="@{/web/admin/asistencia/empleado/{id}/salir(id=${r.empleadoId()})}" method="post" class="inline"
-                      th:onsubmit="|return confirm('¿Registrar la salida de ${r.nombre()} ahora?')|">
+                      th:attr="data-nombre=${r.nombre()}"
+                      onsubmit="return confirm('¿Registrar la salida de ' + this.dataset.nombre + ' ahora?')">
                   <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-error-container text-on-error-container font-label-md text-label-md font-semibold hover:brightness-105">
                     <span class="material-symbols-outlined text-[16px]">logout</span>Salida
                   </button>
                 </form>
                 <form th:unless="${r.fichado()}" th:action="@{/web/admin/asistencia/empleado/{id}/entrar(id=${r.empleadoId()})}" method="post" class="inline"
-                      th:onsubmit="|return confirm('¿Registrar la entrada de ${r.nombre()} ahora?')|">
+                      th:attr="data-nombre=${r.nombre()}"
+                      onsubmit="return confirm('¿Registrar la entrada de ' + this.dataset.nombre + ' ahora?')">
                   <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-tertiary-container text-on-tertiary-container font-label-md text-label-md font-semibold hover:brightness-105">
                     <span class="material-symbols-outlined text-[16px]">login</span>Entrada
                   </button>

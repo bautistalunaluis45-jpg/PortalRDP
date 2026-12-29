@@ -55,7 +55,8 @@
   <div class="flex flex-col gap-space-sm">
     <div class="flex flex-wrap items-center gap-space-md">
       <form th:if="${nomina.puedeCerrar()}" th:action="@{/web/admin/nomina/cerrar}" method="post"
-            th:onsubmit="|return confirm('Vas a CERRAR el periodo ${nomina.periodoTexto()}: ${nomina.totalPagoTexto()} en total. El cierre es DEFINITIVO y congela los pagos; no se podrá reabrir ni recalcular. ¿Continuar?')|">
+            th:attr="data-periodo=${nomina.periodoTexto()},data-total=${nomina.totalPagoTexto()}"
+            onsubmit="return confirm('Vas a CERRAR el periodo ' + this.dataset.periodo + ': ' + this.dataset.total + ' en total. El cierre es DEFINITIVO y congela los pagos; no se podrá reabrir ni recalcular. ¿Continuar?')">
         <input type="hidden" name="fecha" th:value="${nomina.inicioIso()}">
         <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold shadow-sm hover:brightness-110">
           <span class="material-symbols-outlined text-[18px]">lock</span>Cerrar periodo

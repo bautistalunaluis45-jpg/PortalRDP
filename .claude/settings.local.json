@@ -157,7 +157,10 @@
       "Bash(git -c credential.helper= push \"https://bautistalunaluis45-jpg:ghp_REDACTED@github.com/bautistalunaluis45-jpg/PortalRDP.git\" feature/accesos-por-modulo)",
       "Bash(echo \"--- exit: $? ---\")",
       "Bash(timeout 95 docker logs -f --since 10s portal-rdp-app)",
-      "Bash(grep -oiE \"bg-error-container[^>]*>.{0,80}\" adm2.html)"
+      "Bash(grep -oiE \"bg-error-container[^>]*>.{0,80}\" adm2.html)",
+      "Bash(curl -s -o /dev/null -w \"/login \\(local\\) -> %{http_code}\\\\n\" http://127.0.0.1:18080/login)",
+      "Bash(curl -s -o /dev/null -w \"/ \\(protegido, debe 302\\) -> %{http_code}\\\\n\" http://127.0.0.1:18080/)",
+      "Bash(curl -s -o /dev/null -w \"vantage.healthcarepi.com/login -> %{http_code}\\\\n\" https://vantage.healthcarepi.com/login)"
     ]
   }
 }
