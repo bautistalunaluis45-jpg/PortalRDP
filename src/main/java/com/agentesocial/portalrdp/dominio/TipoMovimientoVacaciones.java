@@ -7,8 +7,8 @@ package com.agentesocial.portalrdp.dominio;
  */
 public enum TipoMovimientoVacaciones {
 
-    ACUMULACION("Recompensa"),
-    CANJE("Canje"),
+    ACUMULACION("Horas ganadas"),
+    CANJE("Vacaciones tomadas"),
     AJUSTE("Ajuste");
 
     private final String etiqueta;

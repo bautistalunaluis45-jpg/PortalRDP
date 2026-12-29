@@ -15,7 +15,7 @@
   <!-- Encabezado -->
   <div class="flex flex-col gap-space-xs">
     <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
-      <span class="material-symbols-outlined text-[18px]">payments</span><span>Administración</span>
+      <span class="material-symbols-outlined text-[18px]">payments</span><span>OnTheClock</span>
     </div>
     <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Nómina</h1>
     <p class="font-body-md text-body-md text-on-surface-variant">Pago por periodo según las horas trabajadas y la tarifa de cada empleado.</p>
@@ -52,22 +52,34 @@
   </div>
 
   <!-- Acciones -->
-  <div class="flex flex-wrap items-center gap-space-md">
-    <form th:if="${nomina.puedeCerrar()}" th:action="@{/web/admin/nomina/cerrar}" method="post">
-      <input type="hidden" name="fecha" th:value="${nomina.inicioIso()}">
-      <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
-        <span class="material-symbols-outlined text-[18px]">lock</span>Cerrar periodo
-      </button>
-    </form>
+  <div class="flex flex-col gap-space-sm">
+    <div class="flex flex-wrap items-center gap-space-md">
+      <form th:if="${nomina.puedeCerrar()}" th:action="@{/web/admin/nomina/cerrar}" method="post"
+            th:onsubmit="|return confirm('Vas a CERRAR el periodo ${nomina.periodoTexto()}: ${nomina.totalPagoTexto()} en total. El cierre es DEFINITIVO y congela los pagos; no se podrá reabrir ni recalcular. ¿Continuar?')|">
+        <input type="hidden" name="fecha" th:value="${nomina.inicioIso()}">
+        <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-error text-on-error font-label-md text-label-md font-semibold shadow-sm hover:brightness-110">
+          <span class="material-symbols-outlined text-[18px]">lock</span>Cerrar periodo
+        </button>
+      </form>
+      <a th:href="@{/web/admin/nomina/export(fecha=${nomina.inicioIso()})}"
+         class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+        <span class="material-symbols-outlined text-[18px]">download</span>Exportar CSV
+      </a>
+    </div>
+    <!-- Por qué no se puede cerrar aún -->
     <span th:if="${!nomina.cerrado() and !nomina.puedeCerrar() and nomina.jornadasAbiertas() > 0}"
           class="inline-flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
       <span class="material-symbols-outlined text-[18px] text-error">warning</span>
-      Hay <span th:text="${nomina.jornadasAbiertas()}">0</span> jornada(s) abierta(s): no se puede cerrar aún.
+      Hay <span th:text="${nomina.jornadasAbiertas()}">0</span> jornada(s) abierta(s): ciérralas antes de cerrar el periodo.
     </span>
-    <a th:href="@{/web/admin/nomina/export(fecha=${nomina.inicioIso()})}"
-       class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
-      <span class="material-symbols-outlined text-[18px]">download</span>Exportar CSV
-    </a>
+    <span th:if="${!nomina.cerrado() and !nomina.puedeCerrar() and nomina.jornadasAbiertas() == 0}"
+          class="inline-flex items-center gap-space-xs font-body-sm text-body-sm text-on-surface-variant">
+      <span class="material-symbols-outlined text-[18px]">schedule</span>
+      Este periodo todavía no termina; podrás cerrarlo cuando finalice.
+    </span>
+    <span th:if="${nomina.puedeCerrar()}" class="font-label-sm text-label-sm text-on-surface-variant">
+      El cierre es definitivo: congela los pagos de este periodo.
+    </span>
   </div>
 
   <!-- Tabla -->
@@ -89,7 +101,7 @@
       <tbody>
         <tr th:each="f : ${nomina.filas()}" class="border-b border-outline-variant last:border-0">
           <td class="px-space-lg py-space-md">
-            <a th:href="@{/web/admin/nomina/empleado/{id}(id=${f.empleadoId()})}" class="font-body-md text-on-surface font-medium hover:text-primary" th:text="${f.nombre()}">Nombre</a>
+            <a th:href="@{/web/admin/nomina/empleado/{id}(id=${f.empleadoId()},fecha=${nomina.inicioIso()})}" class="font-body-md text-on-surface font-medium hover:text-primary" th:text="${f.nombre()}">Nombre</a>
           </td>
           <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${f.horasTexto()}">0m</td>
           <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.dias()}">0</td>

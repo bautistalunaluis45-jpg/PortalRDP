@@ -88,7 +88,7 @@ public class ReporteAdminService {
     public String exportarCsv(FiltroRegistros filtro) {
         Pageable tope = PageRequest.of(0, TOPE_CSV, Sort.by(Sort.Direction.DESC, "fechaLaboral"));
         List<ReporteDiario> reportes = reporteRepository.findAll(spec(filtro), tope).getContent();
-        StringBuilder sb = new StringBuilder("Fecha,Empleado,Qué hice hoy,Qué haré mañana\n");
+        StringBuilder sb = new StringBuilder("Fecha,Empleado,Qué hizo,Qué hará mañana\n");
         for (ReporteDiario r : reportes) {
             sb.append(csv(FECHA.format(r.getFechaLaboral()))).append(',')
                     .append(csv(r.getEmpleado().getUsuario().getNombre())).append(',')

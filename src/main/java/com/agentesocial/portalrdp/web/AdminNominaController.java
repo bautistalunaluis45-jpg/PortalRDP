@@ -78,8 +78,12 @@ public class AdminNominaController {
     }
 
     @GetMapping("/empleado/{id}")
-    public String tarifas(@PathVariable Long id, Model model) {
+    public String tarifas(@PathVariable Long id,
+                          @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                          Model model) {
         model.addAttribute("vista", nominaService.tarifas(id));
+        // Si se llegó desde un periodo de Nómina, el enlace "Volver" regresa a ese periodo.
+        model.addAttribute("volverFecha", fecha);
         return "web/admin/tarifas";
     }
 

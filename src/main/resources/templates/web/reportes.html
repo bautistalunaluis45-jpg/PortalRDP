@@ -99,7 +99,7 @@
           <div class="reporte-rico font-body-md text-on-surface" th:utext="${r.hiceHtml()}">contenido</div>
         </div>
         <div th:unless="${#strings.isEmpty(r.hareHtml())}" class="flex flex-col gap-space-xs">
-          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué haría al día siguiente</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué haré mañana</span>
           <div class="reporte-rico font-body-md text-on-surface-variant" th:utext="${r.hareHtml()}">plan</div>
         </div>
         <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="|Actualizado: ${r.actualizadoTexto()}|">Actualizado</span>

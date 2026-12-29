@@ -61,7 +61,7 @@ class ReporteAdminServiceTest {
 
         String csv = servicio.exportarCsv(new FiltroRegistros(null, null, null));
 
-        assertThat(csv).startsWith("Fecha,Empleado,Qué hice hoy,Qué haré mañana\n");
+        assertThat(csv).startsWith("Fecha,Empleado,Qué hizo,Qué hará mañana\n");
         assertThat(csv).contains("\"Ana\"");
         assertThat(csv).contains("linea 1").doesNotContain("<b>");
         assertThat(csv).contains("plan 1");

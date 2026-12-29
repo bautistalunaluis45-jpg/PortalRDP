@@ -24,7 +24,7 @@
       <div class="reporte-rico font-body-md text-on-surface" th:utext="${detalle.hiceHtml()}">contenido</div>
     </div>
     <div th:unless="${#strings.isEmpty(detalle.hareHtml())}" class="flex flex-col gap-space-xs">
-      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué haría al día siguiente</span>
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Qué hará mañana</span>
       <div class="reporte-rico font-body-md text-on-surface-variant" th:utext="${detalle.hareHtml()}">plan</div>
     </div>
   </div>
@@ -38,8 +38,12 @@
       Sin versiones registradas.
     </p>
     <div th:unless="${#lists.isEmpty(detalle.revisiones())}" class="flex flex-col gap-space-sm">
-      <div th:each="v : ${detalle.revisiones()}" class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col gap-space-sm">
-        <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${v.fechaTexto()}">fecha</span>
+      <div th:each="v,it : ${detalle.revisiones()}" class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col gap-space-sm">
+        <div class="flex items-center gap-space-sm">
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="|Versión ${detalle.revisiones().size() - it.index}|">Versión</span>
+          <span th:if="${it.first}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">Actual</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${v.fechaTexto()}">fecha</span>
+        </div>
         <div class="reporte-rico font-body-md text-on-surface" th:utext="${v.hiceHtml()}">contenido</div>
         <div th:unless="${#strings.isEmpty(v.hareHtml())}" class="reporte-rico font-body-md text-on-surface-variant border-t border-outline-variant/40 pt-space-xs" th:utext="${v.hareHtml()}">plan</div>
       </div>

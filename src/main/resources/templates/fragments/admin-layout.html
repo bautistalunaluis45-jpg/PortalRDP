@@ -51,45 +51,55 @@
         <span class="material-symbols-outlined text-[20px]">insights</span><span class="font-body-md">Resumen</span>
       </a>
 
-      <!-- Grupo OnTheClock -->
-      <details class="group" th:if="${usuario.puedeOnTheClockEmpleado() or usuario.puedeOnTheClockAdmin()}" th:open="${activo == 'asistencia' or activo == 'mis-estadisticas' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'llegadas' or activo == 'recompensas' or activo == 'recompensas-admin'}">
-        <summary th:class="${grp}" th:classappend="${activo == 'asistencia' or activo == 'mis-estadisticas' or activo == 'supervision' or activo == 'reportes' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'llegadas' or activo == 'recompensas' or activo == 'recompensas-admin'} ? 'text-on-surface font-semibold' : ${inact}">
+      <!-- Grupo OnTheClock (mi jornada) -->
+      <details class="group" th:if="${usuario.puedeOnTheClockEmpleado()}" th:open="${activo == 'asistencia' or activo == 'mis-estadisticas' or activo == 'reportes' or activo == 'llegadas' or activo == 'recompensas'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'asistencia' or activo == 'mis-estadisticas' or activo == 'reportes' or activo == 'llegadas' or activo == 'recompensas'} ? 'text-on-surface font-semibold' : ${inact}">
           <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">schedule</span><span class="font-body-md">OnTheClock</span></span>
           <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
         </summary>
         <div th:class="${sub}">
-          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'asistencia'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/asistencia}">
+          <a th:classappend="${activo == 'asistencia'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/asistencia}">
             <span class="material-symbols-outlined text-[20px]">punch_clock</span><span class="font-body-md">Mi asistencia</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'reportes'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/reportes}">
+          <a th:classappend="${activo == 'reportes'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/reportes}">
             <span class="material-symbols-outlined text-[20px]">edit_note</span><span class="font-body-md">Mi reporte</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'llegadas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/llegadas}">
+          <a th:classappend="${activo == 'llegadas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/llegadas}">
             <span class="material-symbols-outlined text-[20px]">location_on</span><span class="font-body-md">Mis llegadas</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'recompensas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/recompensas}">
+          <a th:classappend="${activo == 'recompensas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/recompensas}">
             <span class="material-symbols-outlined text-[20px]">redeem</span><span class="font-body-md">Mis vacaciones</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockEmpleado()}" th:classappend="${activo == 'mis-estadisticas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/mis-estadisticas}">
+          <a th:classappend="${activo == 'mis-estadisticas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/mis-estadisticas}">
             <span class="material-symbols-outlined text-[20px]">query_stats</span><span class="font-body-md">Mis estadísticas</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'supervision'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/asistencia}">
-            <span class="material-symbols-outlined text-[20px]">supervisor_account</span><span class="font-body-md">Supervisión</span>
+        </div>
+      </details>
+
+      <!-- Grupo Gestión de equipo (administración de OnTheClock) -->
+      <details class="group" th:if="${usuario.puedeOnTheClockAdmin()}" th:open="${activo == 'supervision' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'recompensas-admin'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'supervision' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'recompensas-admin'} ? 'text-on-surface font-semibold' : ${inact}">
+          <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">supervisor_account</span><span class="font-body-md">Gestión de equipo</span></span>
+          <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
+        </summary>
+        <div th:class="${sub}">
+          <a th:classappend="${activo == 'supervision'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/asistencia}">
+            <span class="material-symbols-outlined text-[20px]">punch_clock</span><span class="font-body-md">Asistencia del equipo</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'reportes-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/reportes}">
+          <a th:classappend="${activo == 'reportes-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/reportes}">
             <span class="material-symbols-outlined text-[20px]">description</span><span class="font-body-md">Reportes del equipo</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'ubicacion'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/ubicacion}">
-            <span class="material-symbols-outlined text-[20px]">location_on</span><span class="font-body-md">Ubicación</span>
+          <a th:classappend="${activo == 'ubicacion'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/ubicacion}">
+            <span class="material-symbols-outlined text-[20px]">pin_drop</span><span class="font-body-md">Llegadas del equipo</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'nomina'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina}">
+          <a th:classappend="${activo == 'recompensas-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/recompensas}">
+            <span class="material-symbols-outlined text-[20px]">redeem</span><span class="font-body-md">Vacaciones del equipo</span>
+          </a>
+          <a th:classappend="${activo == 'nomina'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina}">
             <span class="material-symbols-outlined text-[20px]">payments</span><span class="font-body-md">Nómina</span>
           </a>
-          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'tarifas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina/tarifas}">
+          <a th:classappend="${activo == 'tarifas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina/tarifas}">
             <span class="material-symbols-outlined text-[20px]">sell</span><span class="font-body-md">Tarifas</span>
-          </a>
-          <a th:if="${usuario.puedeOnTheClockAdmin()}" th:classappend="${activo == 'recompensas-admin'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/recompensas}">
-            <span class="material-symbols-outlined text-[20px]">redeem</span><span class="font-body-md">Recompensas</span>
           </a>
         </div>
       </details>

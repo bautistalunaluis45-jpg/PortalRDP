@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/admin-layout :: documento('Recompensas', 'recompensas-admin', ~{::contenido})}">
+      th:replace="~{fragments/admin-layout :: documento('Vacaciones del equipo', 'recompensas-admin', ~{::contenido})}">
 <body>
 <div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
 
   <!-- Encabezado -->
   <div class="flex flex-col gap-space-xs">
     <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
-      <span class="material-symbols-outlined text-[18px]">redeem</span><span>OnTheClock · Administración</span>
+      <span class="material-symbols-outlined text-[18px]">redeem</span><span>OnTheClock</span>
     </div>
-    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Recompensas</h1>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Vacaciones del equipo</h1>
     <p class="font-body-md text-body-md text-on-surface-variant">
       Configura cuántas horas trabajadas regalan 1 hora de vacaciones y revisa el saldo de cada empleado.
     </p>
@@ -29,7 +29,9 @@
       <span class="material-symbols-outlined text-primary text-xl">tune</span>
       <h2 class="font-headline-sm text-headline-sm text-on-surface">Regla de acumulación</h2>
     </div>
-    <form th:action="@{/web/admin/recompensas/config}" method="post" class="flex flex-col md:flex-row md:items-end gap-space-lg">
+    <p class="font-label-sm text-label-sm text-on-surface-variant">Al guardar, las vacaciones acumuladas de todo el equipo se recalculan sobre su historial completo de horas.</p>
+    <form th:action="@{/web/admin/recompensas/config}" method="post" class="flex flex-col md:flex-row md:items-end gap-space-lg"
+          onsubmit="return confirm('Este cambio recalcula las vacaciones acumuladas de TODO el equipo sobre su historial completo. ¿Continuar?')">
       <div class="flex flex-col gap-space-xs">
         <label class="font-label-sm text-label-sm text-on-surface-variant uppercase" for="horas">Horas trabajadas por cada hora de vacaciones</label>
         <input type="number" id="horas" name="horas" step="0.01" min="0.01" required
@@ -74,12 +76,13 @@
             <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${s.saldoTexto()}">0.00 h</span>
           </div>
           <!-- Ajuste manual (positivo o negativo) -->
-          <form th:action="@{/web/admin/recompensas/ajuste}" method="post" class="flex items-end gap-space-sm">
+          <form th:action="@{/web/admin/recompensas/ajuste}" method="post" class="flex items-end gap-space-sm"
+                onsubmit="return (parseFloat(this.horas.value) >= 0) || confirm('Vas a RESTAR vacaciones a este empleado. ¿Continuar?')">
             <input type="hidden" name="empleadoId" th:value="${s.empleadoId()}">
             <div class="flex flex-col gap-space-xs">
-              <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Ajuste (h, ± )</label>
-              <input type="number" name="horas" step="0.01" placeholder="±0.00" required
-                     class="rounded-lg border border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs text-on-surface w-24 focus:outline-none focus:ring-2 focus:ring-primary">
+              <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Ajuste (horas; usa − para restar)</label>
+              <input type="number" name="horas" step="0.01" placeholder="ej. 2 o −2" required
+                     class="rounded-lg border border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs text-on-surface w-28 focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
             <div class="flex flex-col gap-space-xs">
               <label class="font-label-sm text-label-sm text-on-surface-variant uppercase">Motivo</label>
@@ -87,8 +90,8 @@
                      class="rounded-lg border border-outline-variant bg-surface-container-lowest px-space-sm py-space-xs text-on-surface w-40 focus:outline-none focus:ring-2 focus:ring-primary">
             </div>
             <button type="submit" title="Aplicar ajuste"
-                    class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
-              <span class="material-symbols-outlined text-[18px]">check</span>
+                    class="inline-flex items-center gap-space-xs px-space-md h-9 rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+              <span class="material-symbols-outlined text-[18px]">check</span>Aplicar
             </button>
           </form>
         </div>

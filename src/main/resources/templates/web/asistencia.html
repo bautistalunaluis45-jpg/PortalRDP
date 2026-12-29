@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/admin-layout :: documento('Asistencia', 'asistencia', ~{::contenido})}">
+      th:replace="~{fragments/admin-layout :: documento('Mi asistencia', 'asistencia', ~{::contenido})}">
 <body>
 <div th:fragment="contenido" class="max-w-5xl w-full mx-auto flex flex-col gap-space-xl">
 
   <!-- Encabezado de la pantalla -->
   <div class="flex flex-col gap-space-xs">
     <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
-      <span class="material-symbols-outlined text-[18px]">punch_clock</span><span>Control de asistencia</span>
+      <span class="material-symbols-outlined text-[18px]">punch_clock</span><span>OnTheClock</span>
     </div>
-    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Asistencia</h1>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Mi asistencia</h1>
     <p class="font-body-md text-body-md text-on-surface-variant">Registra tu entrada y salida de la jornada.</p>
   </div>
 
@@ -72,11 +72,11 @@
       <div th:each="r : ${vista.hoy()}" class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0">
         <div class="flex items-center gap-gutter-lg">
           <div class="flex flex-col leading-tight w-16">
-            <span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">In</span>
+            <span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">Entrada</span>
             <span class="font-body-md font-semibold text-tertiary" th:text="${r.entradaTexto()}">09:00</span>
           </div>
           <div class="flex flex-col leading-tight w-16">
-            <span class="font-label-sm text-label-sm text-error uppercase tracking-wide">Out</span>
+            <span class="font-label-sm text-label-sm text-error uppercase tracking-wide">Salida</span>
             <span class="font-body-md font-semibold text-error" th:text="${r.salidaTexto()}">—</span>
           </div>
           <span th:if="${r.abierto()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">En curso</span>
@@ -147,11 +147,11 @@
       <div th:each="p : ${d.punches()}" class="flex items-center justify-between px-space-lg py-space-sm border-b border-outline-variant last:border-0">
         <div class="flex items-center gap-gutter-lg">
           <div class="flex flex-col leading-tight w-16">
-            <span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">In</span>
+            <span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">Entrada</span>
             <span class="font-body-md font-semibold text-tertiary" th:text="${p.entradaTexto()}">09:00</span>
           </div>
           <div class="flex flex-col leading-tight w-16">
-            <span class="font-label-sm text-label-sm text-error uppercase tracking-wide">Out</span>
+            <span class="font-label-sm text-label-sm text-error uppercase tracking-wide">Salida</span>
             <span class="font-body-md font-semibold text-error" th:text="${p.salidaTexto()}">—</span>
           </div>
           <span th:if="${p.abierto()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold">En curso</span>

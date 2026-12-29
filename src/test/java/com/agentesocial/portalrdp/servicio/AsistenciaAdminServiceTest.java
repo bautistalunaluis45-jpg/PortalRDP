@@ -168,6 +168,33 @@ class AsistenciaAdminServiceTest {
     }
 
     @Test
+    void ajustarHorasSumaDesplazandoLaSalida() {
+        // Jornada de 1 h (entrada hace 1h, salida ahora).
+        RegistroTiempo r = registro(50L, AHORA.minusSeconds(3600), AHORA);
+        Instant salidaOriginal = r.getSalidaEn();
+        when(registroRepository.findById(50L)).thenReturn(Optional.of(r));
+
+        servicio.ajustarHoras(50L, 2.0, "faltaban 2 h", ACTOR_ID, ACTOR);
+
+        // La salida se movió +2 h; la entrada no cambió.
+        assertThat(r.getSalidaEn()).isEqualTo(salidaOriginal.plusSeconds(7200));
+        verify(correccionRepository).save(any(CorreccionRegistro.class));
+        verify(recompensaService).recalcular(empleado);
+        verify(auditoriaService).asistenciaCorreccion(eq(ACTOR_ID), eq(ACTOR), eq(1L), anyString());
+    }
+
+    @Test
+    void ajustarHorasRechazaSiDejaLaJornadaEnNegativo() {
+        // Jornada de 1 h; restar 2 h la dejaría negativa.
+        RegistroTiempo r = registro(50L, AHORA.minusSeconds(3600), AHORA);
+        when(registroRepository.findById(50L)).thenReturn(Optional.of(r));
+
+        assertThatThrownBy(() -> servicio.ajustarHoras(50L, -2.0, "x", ACTOR_ID, ACTOR))
+                .isInstanceOf(ReglaNegocioException.class);
+        verify(correccionRepository, never()).save(any());
+    }
+
+    @Test
     void corregirRechazaJornadaAnulada() {
         RegistroTiempo r = registro(50L, AHORA.minusSeconds(5 * 3600), AHORA.minusSeconds(3600));
         r.anular(AHORA, ACTOR_ID, "anulada");

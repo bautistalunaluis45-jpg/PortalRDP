@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/admin-layout :: documento('Llegadas', 'llegadas', ~{::contenido})}">
+      th:replace="~{fragments/admin-layout :: documento('Mis llegadas', 'llegadas', ~{::contenido})}">
 <body>
 <div th:fragment="contenido" class="max-w-4xl w-full mx-auto flex flex-col gap-space-xl">
 
@@ -15,10 +15,15 @@
   <!-- Encabezado -->
   <div class="flex flex-col gap-space-xs">
     <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
-      <span class="material-symbols-outlined text-[18px]">location_on</span><span>Registro de llegada</span>
+      <span class="material-symbols-outlined text-[18px]">location_on</span><span>OnTheClock</span>
     </div>
-    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Llegadas</h1>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Mis llegadas</h1>
     <p class="font-body-md text-body-md text-on-surface-variant">Marca tu llegada con tu ubicación actual.</p>
+    <p class="font-body-sm text-body-sm text-on-surface-variant flex items-center gap-space-xs">
+      <span class="material-symbols-outlined text-[16px]">info</span>
+      <span>Esto <strong>no</strong> registra tus horas. Para fichar entrada y salida usa
+        <a th:href="@{/web/asistencia}" class="text-primary font-semibold hover:underline">Mi asistencia</a>.</span>
+    </p>
   </div>
 
   <!-- Desactivado -->
@@ -73,8 +78,8 @@
           <span th:if="${l.nota()}" class="font-body-sm text-body-sm text-on-surface-variant" th:text="${l.nota()}">nota</span>
         </div>
         <div class="flex items-center gap-space-md">
-          <span th:if="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold" th:text="${l.zonaNombre()}">Zona</span>
-          <span th:unless="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold" th:text="${l.zonaNombre()}">Fuera</span>
+          <span th:if="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[11px] font-semibold" th:text="|Dentro · ${l.zonaNombre()}|">Dentro</span>
+          <span th:unless="${l.dentro()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-semibold">Fuera de zona</span>
           <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${l.distanciaTexto()}">— m</span>
           <a th:href="${l.mapsUrl()}" target="_blank" rel="noopener" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold">
             <span class="material-symbols-outlined text-[16px]">map</span>Mapa

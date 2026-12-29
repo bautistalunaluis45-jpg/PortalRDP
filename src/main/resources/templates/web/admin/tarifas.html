@@ -4,7 +4,10 @@
 <body>
 <div th:fragment="contenido" class="max-w-3xl w-full mx-auto flex flex-col gap-space-lg">
 
-  <a th:href="@{/web/admin/nomina/tarifas}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+  <a th:if="${volverFecha != null}" th:href="@{/web/admin/nomina(fecha=${volverFecha})}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a Nómina
+  </a>
+  <a th:if="${volverFecha == null}" th:href="@{/web/admin/nomina/tarifas}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
     <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a tarifas
   </a>
 
@@ -22,7 +25,7 @@
       <span class="material-symbols-outlined text-[18px]">sell</span><span>Tarifas</span>
     </div>
     <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight" th:text="${vista.empleadoNombre()}">Empleado</h1>
-    <p class="font-body-md text-body-md text-on-surface-variant">Historial de tarifas. La tarifa aplicable a un periodo es la vigente más reciente que no lo supere.</p>
+    <p class="font-body-md text-body-md text-on-surface-variant">Para cambiar la tarifa, agrega una nueva con la fecha desde la que aplica; la anterior queda en el historial. En cada periodo se usa la tarifa vigente más reciente a esa fecha.</p>
   </div>
 
   <!-- Agregar tarifa -->
@@ -60,7 +63,8 @@
         <span class="font-body-md font-semibold text-on-surface" th:text="${t.montoTexto()}">$0</span>
         <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="|${t.tipoTexto()} · desde ${t.vigenteDesdeTexto()}|">tipo</span>
       </div>
-      <form th:action="@{/web/admin/nomina/tarifas/{id}/eliminar(id=${t.id()})}" method="post">
+      <form th:action="@{/web/admin/nomina/tarifas/{id}/eliminar(id=${t.id()})}" method="post"
+            onsubmit="return confirm('Vas a eliminar esta tarifa del historial. Si el empleado tiene periodos aún no cerrados, su pago se recalculará con la tarifa anterior. ¿Continuar?')">
         <input type="hidden" name="empleadoId" th:value="${vista.empleadoId()}">
         <button type="submit" class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-error font-label-md text-label-md font-semibold hover:bg-error-container">
           <span class="material-symbols-outlined text-[16px]">delete</span>Eliminar

@@ -149,7 +149,15 @@
       "Bash(awk '{print $1}')",
       "Bash(xargs -0 -I{} du -h \"{}\")",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "Read(//root/**)",
+      "Read(//root/.ssh/**)",
+      "Read(//tmp/claude-0/**)",
+      "Bash(find / -maxdepth 4 -name \"google.env\")",
+      "Bash(git -c credential.helper= push \"https://bautistalunaluis45-jpg:ghp_REDACTED@github.com/bautistalunaluis45-jpg/PortalRDP.git\" feature/accesos-por-modulo)",
+      "Bash(echo \"--- exit: $? ---\")",
+      "Bash(timeout 95 docker logs -f --since 10s portal-rdp-app)",
+      "Bash(grep -oiE \"bg-error-container[^>]*>.{0,80}\" adm2.html)"
     ]
   }
 }

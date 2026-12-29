@@ -112,6 +112,24 @@ public class AdminAsistenciaController {
         return "redirect:/web/admin/asistencia/registro/" + id;
     }
 
+    @PostMapping("/registro/{id}/ajustar")
+    public String ajustar(@PathVariable Long id,
+                          @RequestParam(required = false) Double horas,
+                          @RequestParam(required = false) String motivo,
+                          @AuthenticationPrincipal PrincipalPortal actor,
+                          RedirectAttributes flash) {
+        try {
+            if (horas == null) {
+                throw new ReglaNegocioException("Indica cuántas horas sumar o restar.");
+            }
+            servicio.ajustarHoras(id, horas, motivo, actor.getUsuarioId(), actor.getCorreo());
+            flash.addFlashAttribute("exito", "Horas ajustadas.");
+        } catch (ReglaNegocioException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/web/admin/asistencia/registro/" + id;
+    }
+
     @PostMapping("/registro/{id}/anular")
     public String anular(@PathVariable Long id,
                          @RequestParam(required = false) String motivo,
