@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Asistencia del equipo', 'supervision', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-4xl w-full mx-auto flex flex-col gap-space-lg">
+
+  <a th:href="@{/web/admin/asistencia}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a asistencia del equipo
+  </a>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Cabecera del empleado -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl flex flex-col sm:flex-row sm:items-center justify-between gap-space-lg">
+    <div class="flex items-center gap-gutter-lg min-w-0">
+      <div class="w-12 h-12 rounded-full bg-primary flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-on-primary text-[24px]">person</span>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <span class="font-headline-sm text-headline-sm text-on-surface truncate" th:text="${vista.nombre()}">Nombre</span>
+        <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${vista.departamento()}">Departamento</span>
+        <span th:if="${vista.fichado()}" class="font-label-sm text-label-sm text-tertiary font-semibold mt-space-xs">● Trabajando · desde <span th:text="${vista.desdeTexto()}">09:00</span></span>
+        <span th:unless="${vista.fichado()}" class="font-label-sm text-label-sm text-on-surface-variant mt-space-xs">○ Fuera</span>
+      </div>
+    </div>
+    <!-- Fichar ahora -->
+    <div class="shrink-0">
+      <form th:if="${vista.fichado()}" th:action="@{/web/admin/asistencia/empleado/{id}/salir(id=${vista.empleadoId()})}" method="post"
+            th:attr="data-nombre=${vista.nombre()}" onsubmit="return confirm('¿Registrar la salida de ' + this.dataset.nombre + ' ahora?')">
+        <input type="hidden" name="volver" value="true">
+        <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-error-container text-on-error-container font-label-md text-label-md font-semibold hover:brightness-105">
+          <span class="material-symbols-outlined text-[18px]">logout</span>Fichar salida ahora
+        </button>
+      </form>
+      <form th:unless="${vista.fichado()}" th:action="@{/web/admin/asistencia/empleado/{id}/entrar(id=${vista.empleadoId()})}" method="post"
+            th:attr="data-nombre=${vista.nombre()}" onsubmit="return confirm('¿Registrar la entrada de ' + this.dataset.nombre + ' ahora?')">
+        <input type="hidden" name="volver" value="true">
+        <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-tertiary-container text-on-tertiary-container font-label-md text-label-md font-semibold hover:brightness-105">
+          <span class="material-symbols-outlined text-[18px]">login</span>Fichar entrada ahora
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Navegación de periodo + total -->
+  <div class="rounded-xl bg-surface-container-lowest shadow-sm px-space-lg py-space-md flex items-center justify-between gap-space-md">
+    <div class="flex items-center gap-space-md">
+      <a th:href="@{/web/admin/asistencia/empleado/{id}(id=${vista.empleadoId()},periodo=${vista.anteriorIso()})}" title="Periodo anterior"
+         class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+        <span class="material-symbols-outlined text-[20px]">chevron_left</span>
+      </a>
+      <div class="flex flex-col">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Periodo (2 semanas)</span>
+        <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${vista.periodoTexto()}">periodo</span>
+      </div>
+      <a th:href="@{/web/admin/asistencia/empleado/{id}(id=${vista.empleadoId()},periodo=${vista.siguienteIso()})}" title="Periodo siguiente"
+         class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+        <span class="material-symbols-outlined text-[20px]">chevron_right</span>
+      </a>
+    </div>
+    <div class="flex flex-col items-end">
+      <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total trabajado</span>
+      <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${vista.totalHorasTexto()}">0.00 h</span>
+    </div>
+  </div>
+
+  <!-- Añadir jornada manual -->
+  <details class="rounded-xl bg-surface-container-lowest shadow-sm">
+    <summary class="flex items-center gap-space-sm px-space-lg py-space-md cursor-pointer font-body-md font-semibold text-on-surface">
+      <span class="material-symbols-outlined text-primary text-xl">add_circle</span>Añadir jornada manualmente
+    </summary>
+    <form th:action="@{/web/admin/asistencia/registro-manual}" method="post" class="grid grid-cols-1 md:grid-cols-2 gap-gutter px-space-lg pb-space-lg">
+      <input type="hidden" name="empleadoId" th:value="${vista.empleadoId()}">
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-md text-label-md text-on-surface-variant">Entrada</span>
+        <input type="datetime-local" name="entrada" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <label class="flex flex-col gap-space-xs">
+        <span class="font-label-md text-label-md text-on-surface-variant">Salida</span>
+        <input type="datetime-local" name="salida" required class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <label class="flex flex-col gap-space-xs md:col-span-2">
+        <span class="font-label-md text-label-md text-on-surface-variant">Motivo</span>
+        <input type="text" name="motivo" required maxlength="300" placeholder="p. ej. olvidó fichar"
+               class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+      </label>
+      <div class="md:col-span-2">
+        <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+          <span class="material-symbols-outlined text-[18px]">save</span>Guardar jornada
+        </button>
+      </div>
+    </form>
+  </details>
+
+  <!-- Jornadas por día -->
+  <div class="flex flex-col gap-space-md">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+      <span class="material-symbols-outlined text-secondary text-xl">calendar_month</span>Jornadas del periodo
+    </h2>
+    <p th:if="${#lists.isEmpty(vista.dias())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Sin jornadas en este periodo.
+    </p>
+    <div th:each="d : ${vista.dias()}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-space-lg py-space-md bg-surface-container-high">
+        <div class="flex items-baseline gap-space-sm">
+          <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${d.diaSemana()}">Lunes</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${d.fechaTexto()}">01/01/2026</span>
+        </div>
+        <div class="flex items-center gap-space-xs">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Total</span>
+          <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${d.totalTexto()}">0.00 h</span>
+        </div>
+      </div>
+      <div th:each="j : ${d.jornadas()}" class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0"
+           th:classappend="${j.anulado()} ? 'opacity-50' : ''">
+        <div class="flex items-center gap-gutter-lg">
+          <div class="flex flex-col leading-tight w-20">
+            <span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wide">Entrada</span>
+            <span class="font-body-md font-semibold text-tertiary" th:text="${j.entradaTexto()}">09:00</span>
+          </div>
+          <div class="flex flex-col leading-tight w-20">
+            <span class="font-label-sm text-label-sm text-error uppercase tracking-wide">Salida</span>
+            <span class="font-body-md font-semibold text-error" th:text="${j.salidaTexto()}">—</span>
+          </div>
+          <span th:switch="${j.estado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full text-[11px] font-semibold"
+                th:classappend="${j.estado() == 'ANULADA'} ? 'bg-error-container text-on-error-container' : (${j.estado() == 'ABIERTA'} ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container-high text-on-surface-variant')">
+            <span th:case="'ANULADA'">Anulada</span>
+            <span th:case="'ABIERTA'">Abierta</span>
+            <span th:case="*">Cerrada</span>
+          </span>
+        </div>
+        <div class="flex items-center gap-space-md">
+          <span class="font-body-md text-on-surface font-semibold" th:text="${j.duracionTexto()}">—</span>
+          <a th:href="@{/web/admin/asistencia/registro/{id}(id=${j.id()})}"
+             class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+            <span class="material-symbols-outlined text-[16px]">edit</span>Editar
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

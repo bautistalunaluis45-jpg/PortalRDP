@@ -7,12 +7,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
+import java.util.TreeMap;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -108,9 +110,19 @@ public class AsistenciaAdminService {
 
     @Transactional(readOnly = true)
     public List<RosterFilaVista> roster() {
-        Set<Long> abiertas = new HashSet<>();
+        LocalDate hoy = LocalDate.ofInstant(reloj.instant(), zonaPorDefecto());
+        // Jornada abierta por empleado (estado "trabajando" + desde qué hora).
+        Map<Long, Instant> entradaAbierta = new HashMap<>();
         for (RegistroTiempo r : registroRepository.findBySalidaEnIsNullAndAnuladoEnIsNullOrderByEntradaEnAsc()) {
-            abiertas.add(r.getEmpleado().getId());
+            entradaAbierta.putIfAbsent(r.getEmpleado().getId(), r.getEntradaEn());
+        }
+        // Horas trabajadas hoy por empleado (solo jornadas cerradas de hoy).
+        Map<Long, Long> horasHoy = new HashMap<>();
+        for (RegistroTiempo r : registroRepository.findByFechaLaboralAndAnuladoEnIsNull(hoy)) {
+            if (!r.estaAbierto()) {
+                horasHoy.merge(r.getEmpleado().getId(),
+                        Horas.centesimas(Duration.between(r.getEntradaEn(), r.getSalidaEn())), Long::sum);
+            }
         }
         Map<Long, Instant> ultimas = new HashMap<>();
         for (Object[] fila : registroRepository.ultimaEntradaPorEmpleado()) {
@@ -118,16 +130,71 @@ public class AsistenciaAdminService {
         }
         List<RosterFilaVista> filas = new ArrayList<>();
         for (Empleado e : empleadoRepository.listarConUsuario()) {
+            ZoneId zona = zonaDe(e);
+            Instant abierta = entradaAbierta.get(e.getId());
             Instant ultima = ultimas.get(e.getId());
-            String ultimaTexto = ultima != null ? FECHA_HORA.format(ultima.atZone(zonaDe(e))) : "—";
             filas.add(new RosterFilaVista(
                     e.getId(),
                     e.getUsuario().getNombre(),
                     departamentoDe(e),
-                    abiertas.contains(e.getId()),
-                    ultimaTexto));
+                    abierta != null,
+                    abierta != null ? HORA.format(abierta.atZone(zona)) : null,
+                    Horas.texto(horasHoy.getOrDefault(e.getId(), 0L)),
+                    ultima != null ? FECHA_HORA.format(ultima.atZone(zona)) : "—"));
         }
         return filas;
+    }
+
+    /** Gestión de asistencia de un empleado: estado, periodo navegable y jornadas por día. */
+    @Transactional(readOnly = true)
+    public EmpleadoAsistenciaVista empleadoAsistencia(Long empleadoId, LocalDate fecha) {
+        Empleado empleado = cargarEmpleado(empleadoId);
+        ZoneId zona = zonaDe(empleado);
+        LocalDate base = fecha != null ? fecha : LocalDate.ofInstant(reloj.instant(), zona);
+        PeriodoNomina periodo = PeriodoNomina.de(base, propiedades.getPeriodoInicio(), propiedades.getPeriodoDias());
+
+        RegistroTiempo abierta = registroRepository
+                .findFirstByEmpleado_IdAndSalidaEnIsNullAndAnuladoEnIsNull(empleadoId).orElse(null);
+
+        // Jornadas del periodo (incluye anuladas para poder gestionarlas), por día (más reciente primero).
+        FiltroRegistros filtro = new FiltroRegistros(empleadoId, periodo.inicio(), periodo.fin());
+        Map<LocalDate, List<RegistroTiempo>> porDia = new TreeMap<>(Comparator.reverseOrder());
+        for (RegistroTiempo r : registroRepository.findAll(spec(filtro), Sort.by(Sort.Direction.ASC, "entradaEn"))) {
+            porDia.computeIfAbsent(r.getFechaLaboral(), k -> new ArrayList<>()).add(r);
+        }
+        long totalCent = 0;
+        List<EmpleadoAsistenciaVista.DiaAsistenciaAdminVista> dias = new ArrayList<>();
+        for (Map.Entry<LocalDate, List<RegistroTiempo>> ent : porDia.entrySet()) {
+            long diaCent = 0;
+            List<RegistroAdminVista> jornadas = new ArrayList<>();
+            for (RegistroTiempo r : ent.getValue()) {
+                if (!r.estaAbierto() && !r.estaAnulado()) {
+                    diaCent += Horas.centesimas(Duration.between(r.getEntradaEn(), r.getSalidaEn()));
+                }
+                jornadas.add(mapAdmin(r, 0));
+            }
+            totalCent += diaCent;
+            dias.add(new EmpleadoAsistenciaVista.DiaAsistenciaAdminVista(
+                    diaSemana(ent.getKey()), FECHA.format(ent.getKey()), Horas.texto(diaCent), jornadas));
+        }
+
+        return new EmpleadoAsistenciaVista(
+                empleadoId,
+                empleado.getUsuario().getNombre(),
+                departamentoDe(empleado),
+                abierta != null,
+                abierta != null ? HORA.format(abierta.getEntradaEn().atZone(zona)) : null,
+                FECHA.format(periodo.inicio()) + " – " + FECHA.format(periodo.fin()),
+                periodo.inicio().minusDays(1).toString(),
+                periodo.fin().plusDays(1).toString(),
+                periodo.inicio().toString(),
+                Horas.texto(totalCent),
+                dias);
+    }
+
+    private static String diaSemana(LocalDate fecha) {
+        String d = fecha.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.of("es"));
+        return d.substring(0, 1).toUpperCase(Locale.of("es")) + d.substring(1);
     }
 
     @Transactional(readOnly = true)

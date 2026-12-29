@@ -47,6 +47,15 @@ public class AdminAsistenciaController {
         return "web/admin/asistencia";
     }
 
+    /** Gestión de asistencia de un empleado (nivel 2 del flujo). */
+    @GetMapping("/empleado/{id}")
+    public String empleado(@PathVariable Long id,
+                           @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate periodo,
+                           Model model) {
+        model.addAttribute("vista", servicio.empleadoAsistencia(id, periodo));
+        return "web/admin/asistencia-empleado";
+    }
+
     @GetMapping("/registro/{id}")
     public String registro(@PathVariable Long id, Model model) {
         model.addAttribute("detalle", servicio.detalle(id));
@@ -54,7 +63,9 @@ public class AdminAsistenciaController {
     }
 
     @PostMapping("/empleado/{id}/entrar")
-    public String entrar(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor,
+    public String entrar(@PathVariable Long id,
+                         @RequestParam(required = false) boolean volver,
+                         @AuthenticationPrincipal PrincipalPortal actor,
                          RedirectAttributes flash) {
         try {
             servicio.ficharEntradaEmpleado(id, actor.getUsuarioId(), actor.getCorreo());
@@ -62,11 +73,13 @@ public class AdminAsistenciaController {
         } catch (ReglaNegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/web/admin/asistencia";
+        return volver ? "redirect:/web/admin/asistencia/empleado/" + id : "redirect:/web/admin/asistencia";
     }
 
     @PostMapping("/empleado/{id}/salir")
-    public String salir(@PathVariable Long id, @AuthenticationPrincipal PrincipalPortal actor,
+    public String salir(@PathVariable Long id,
+                        @RequestParam(required = false) boolean volver,
+                        @AuthenticationPrincipal PrincipalPortal actor,
                         RedirectAttributes flash) {
         try {
             servicio.ficharSalidaEmpleado(id, actor.getUsuarioId(), actor.getCorreo());
@@ -74,7 +87,7 @@ public class AdminAsistenciaController {
         } catch (ReglaNegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/web/admin/asistencia";
+        return volver ? "redirect:/web/admin/asistencia/empleado/" + id : "redirect:/web/admin/asistencia";
     }
 
     @PostMapping("/registro-manual")
@@ -89,11 +102,13 @@ public class AdminAsistenciaController {
                 throw new ReglaNegocioException("Selecciona un empleado.");
             }
             servicio.registroManual(empleadoId, entrada, salida, motivo, actor.getUsuarioId(), actor.getCorreo());
-            flash.addFlashAttribute("exito", "Registro manual creado.");
+            flash.addFlashAttribute("exito", "Jornada añadida.");
         } catch (ReglaNegocioException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
-        return "redirect:/web/admin/asistencia";
+        return empleadoId != null
+                ? "redirect:/web/admin/asistencia/empleado/" + empleadoId
+                : "redirect:/web/admin/asistencia";
     }
 
     @PostMapping("/registro/{id}/corregir")

@@ -5,8 +5,8 @@
 <div th:fragment="contenido" class="max-w-3xl w-full mx-auto flex flex-col gap-space-lg"
      th:with="reg=${detalle.registro()}">
 
-  <a th:href="@{/web/admin/asistencia}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
-    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a asistencia del equipo
+  <a th:href="@{/web/admin/asistencia/empleado/{id}(id=${reg.empleadoId()})}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver al empleado
   </a>
 
   <!-- Avisos -->
