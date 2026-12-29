@@ -51,7 +51,7 @@ public class ReporteAdminService {
     }
 
     @Transactional(readOnly = true)
-    public ResultadoReportes listar(FiltroRegistros filtro, int pagina) {
+    public ResultadoReportes listar(FiltroReportes filtro, int pagina) {
         int p = Math.max(pagina, 0);
         Pageable pageable = PageRequest.of(p, TAMANO_PAGINA, Sort.by(Sort.Direction.DESC, "fechaLaboral"));
         Page<ReporteDiario> page = reporteRepository.findAll(spec(filtro), pageable);
@@ -85,7 +85,7 @@ public class ReporteAdminService {
     }
 
     @Transactional(readOnly = true)
-    public String exportarCsv(FiltroRegistros filtro) {
+    public String exportarCsv(FiltroReportes filtro) {
         Pageable tope = PageRequest.of(0, TOPE_CSV, Sort.by(Sort.Direction.DESC, "fechaLaboral"));
         List<ReporteDiario> reportes = reporteRepository.findAll(spec(filtro), tope).getContent();
         StringBuilder sb = new StringBuilder("Fecha,Empleado,Qué hizo,Qué hará mañana\n");
@@ -100,17 +100,24 @@ public class ReporteAdminService {
 
     // --- internos ---
 
-    private Specification<ReporteDiario> spec(FiltroRegistros f) {
+    private Specification<ReporteDiario> spec(FiltroReportes f) {
         return (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
-            if (f.empleadoId() != null) {
-                ps.add(cb.equal(root.get("empleado").get("id"), f.empleadoId()));
+            if (f.dia() != null) {
+                // Selector principal: un solo día.
+                ps.add(cb.equal(root.get("fechaLaboral"), f.dia()));
+            } else {
+                // Modo periodo: rango desde..hasta (cualquiera de los dos opcional).
+                if (f.desde() != null) {
+                    ps.add(cb.greaterThanOrEqualTo(root.get("fechaLaboral"), f.desde()));
+                }
+                if (f.hasta() != null) {
+                    ps.add(cb.lessThanOrEqualTo(root.get("fechaLaboral"), f.hasta()));
+                }
             }
-            if (f.desde() != null) {
-                ps.add(cb.greaterThanOrEqualTo(root.get("fechaLaboral"), f.desde()));
-            }
-            if (f.hasta() != null) {
-                ps.add(cb.lessThanOrEqualTo(root.get("fechaLaboral"), f.hasta()));
+            if (f.departamentoId() != null) {
+                ps.add(cb.equal(root.get("empleado").get("usuario").get("departamento").get("id"),
+                        f.departamentoId()));
             }
             return cb.and(ps.toArray(new Predicate[0]));
         };

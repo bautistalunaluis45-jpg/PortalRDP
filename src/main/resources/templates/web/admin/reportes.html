@@ -19,33 +19,67 @@
       <span class="material-symbols-outlined text-secondary text-xl">list_alt</span>
       <h2 class="font-headline-sm text-headline-sm text-on-surface">Listado</h2>
     </div>
-    <div class="flex flex-wrap items-end justify-between gap-space-md">
-      <form method="get" th:action="@{/web/admin/reportes}" class="flex flex-wrap items-end gap-space-md">
-        <label class="flex flex-col gap-space-xs">
-          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Empleado</span>
-          <select name="empleadoId" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
-            <option value="">Todos</option>
-            <option th:each="e : ${empleados}" th:value="${e.empleadoId()}" th:text="${e.nombre()}"
-                    th:selected="${filtroEmpleadoId != null and filtroEmpleadoId == e.empleadoId()}">Nombre</option>
-          </select>
+    <form method="get" th:action="@{/web/admin/reportes}" class="flex flex-col gap-space-md">
+      <!-- Selector de modo: un día (principal) o periodo -->
+      <div class="inline-flex w-fit rounded-lg bg-surface-container-high p-0.5">
+        <label class="cursor-pointer">
+          <input type="radio" name="modo" value="dia" class="peer sr-only" th:checked="${modo != 'periodo'}" onchange="toggleModo()">
+          <span class="inline-flex items-center gap-space-xs px-space-lg py-space-xs rounded-md font-label-md text-label-md font-semibold text-on-surface-variant peer-checked:bg-surface-container-lowest peer-checked:text-on-surface peer-checked:shadow-sm">
+            <span class="material-symbols-outlined text-[18px]">today</span>Un día
+          </span>
         </label>
-        <label class="flex flex-col gap-space-xs">
-          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Desde</span>
-          <input type="date" name="desde" th:value="${filtroDesde}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+        <label class="cursor-pointer">
+          <input type="radio" name="modo" value="periodo" class="peer sr-only" th:checked="${modo == 'periodo'}" onchange="toggleModo()">
+          <span class="inline-flex items-center gap-space-xs px-space-lg py-space-xs rounded-md font-label-md text-label-md font-semibold text-on-surface-variant peer-checked:bg-surface-container-lowest peer-checked:text-on-surface peer-checked:shadow-sm">
+            <span class="material-symbols-outlined text-[18px]">date_range</span>Periodo
+          </span>
         </label>
-        <label class="flex flex-col gap-space-xs">
-          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Hasta</span>
-          <input type="date" name="hasta" th:value="${filtroHasta}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
-        </label>
-        <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
-          <span class="material-symbols-outlined text-[18px]">filter_alt</span>Filtrar
-        </button>
-      </form>
-      <a th:href="@{/web/admin/reportes/export(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta})}"
-         class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
-        <span class="material-symbols-outlined text-[18px]">download</span>Exportar CSV
-      </a>
-    </div>
+      </div>
+
+      <div class="flex flex-wrap items-end justify-between gap-space-md">
+        <div class="flex flex-wrap items-end gap-space-md">
+          <!-- Un día -->
+          <label id="campo-dia" class="flex flex-col gap-space-xs">
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Día</span>
+            <input type="date" name="dia" th:value="${filtroDia}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+          </label>
+          <!-- Periodo -->
+          <label id="campo-desde" class="flex flex-col gap-space-xs">
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Desde</span>
+            <input type="date" name="desde" th:value="${filtroDesde}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+          </label>
+          <label id="campo-hasta" class="flex flex-col gap-space-xs">
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Hasta</span>
+            <input type="date" name="hasta" th:value="${filtroHasta}" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+          </label>
+          <!-- Departamento (siempre) -->
+          <label class="flex flex-col gap-space-xs">
+            <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Departamento</span>
+            <select name="departamentoId" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+              <option value="">Todos</option>
+              <option th:each="d : ${departamentos}" th:value="${d.id()}" th:text="${d.nombre()}"
+                      th:selected="${filtroDepartamentoId != null and filtroDepartamentoId == d.id()}">Depto</option>
+            </select>
+          </label>
+          <button type="submit" class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+            <span class="material-symbols-outlined text-[18px]">search</span>Ver
+          </button>
+        </div>
+        <a th:href="@{/web/admin/reportes/export(modo=${modo},dia=${filtroDia},desde=${filtroDesde},hasta=${filtroHasta},departamentoId=${filtroDepartamentoId})}"
+           class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+          <span class="material-symbols-outlined text-[18px]">download</span>Exportar CSV
+        </a>
+      </div>
+    </form>
+    <script th:inline="none">
+      function toggleModo() {
+        var periodo = document.querySelector('input[name="modo"][value="periodo"]').checked;
+        document.getElementById('campo-dia').style.display = periodo ? 'none' : '';
+        document.getElementById('campo-desde').style.display = periodo ? '' : 'none';
+        document.getElementById('campo-hasta').style.display = periodo ? '' : 'none';
+      }
+      toggleModo();
+    </script>
 
     <p th:if="${#lists.isEmpty(reportes.filas())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
       No hay reportes para estos filtros.
@@ -85,10 +119,10 @@
       <span th:text="|Página ${reportes.pagina() + 1} de ${reportes.totalPaginas()} · ${reportes.total()} reportes|">Página</span>
       <div class="flex items-center gap-space-sm">
         <a th:if="${reportes.pagina() > 0}"
-           th:href="@{/web/admin/reportes(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta},pagina=${reportes.pagina() - 1})}"
+           th:href="@{/web/admin/reportes(modo=${modo},dia=${filtroDia},desde=${filtroDesde},hasta=${filtroHasta},departamentoId=${filtroDepartamentoId},pagina=${reportes.pagina() - 1})}"
            class="px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-semibold">Anterior</a>
         <a th:if="${reportes.pagina() + 1 < reportes.totalPaginas()}"
-           th:href="@{/web/admin/reportes(empleadoId=${filtroEmpleadoId},desde=${filtroDesde},hasta=${filtroHasta},pagina=${reportes.pagina() + 1})}"
+           th:href="@{/web/admin/reportes(modo=${modo},dia=${filtroDia},desde=${filtroDesde},hasta=${filtroHasta},departamentoId=${filtroDepartamentoId},pagina=${reportes.pagina() + 1})}"
            class="px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-semibold">Siguiente</a>
       </div>
     </div>

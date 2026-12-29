@@ -59,7 +59,7 @@ class ReporteAdminServiceTest {
         when(reporteRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(r)));
 
-        String csv = servicio.exportarCsv(new FiltroRegistros(null, null, null));
+        String csv = servicio.exportarCsv(new FiltroReportes(null, null, null, null));
 
         assertThat(csv).startsWith("Fecha,Empleado,Qué hizo,Qué hará mañana\n");
         assertThat(csv).contains("\"Ana\"");
