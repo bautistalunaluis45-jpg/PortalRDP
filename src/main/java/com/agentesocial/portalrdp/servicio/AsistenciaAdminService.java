@@ -309,38 +309,6 @@ public class AsistenciaAdminService {
                 "Corrección de jornada #" + r.getId() + ". Motivo: " + motivo.strip());
     }
 
-    /**
-     * Ajuste rápido de horas de una jornada cerrada: suma (o resta, si es negativo)
-     * {@code horas} a la jornada desplazando su hora de salida, sin tener que teclear
-     * los timestamps. Queda registrado como una corrección más (historial + auditoría).
-     */
-    @Transactional
-    public void ajustarHoras(Long registroId, double horas, String motivo, Long actorId, String actorCorreo) {
-        RegistroTiempo r = cargar(registroId);
-        if (r.estaAnulado()) {
-            throw new ReglaNegocioException("No se puede ajustar una jornada anulada.");
-        }
-        if (r.estaAbierto() || r.getSalidaEn() == null) {
-            throw new ReglaNegocioException("No se puede ajustar una jornada abierta; ciérrala primero.");
-        }
-        if (horas == 0) {
-            throw new ReglaNegocioException("Indica cuántas horas sumar o restar.");
-        }
-        exigirMotivo(motivo);
-        Instant salidaNueva = r.getSalidaEn().plusSeconds(Math.round(horas * 3600));
-        if (!salidaNueva.isAfter(r.getEntradaEn())) {
-            throw new ReglaNegocioException("El ajuste dejaría la jornada en cero o negativa. Revisa las horas.");
-        }
-        correccionRepository.save(new CorreccionRegistro(r, actorId,
-                r.getEntradaEn(), r.getSalidaEn(), r.getEntradaEn(), salidaNueva, motivo.strip()));
-        r.corregir(r.getEntradaEn(), salidaNueva, r.getFechaLaboral());
-        registroRepository.save(r);
-        recompensaService.recalcular(r.getEmpleado());
-        String signo = horas > 0 ? "+" : "";
-        auditoriaService.asistenciaCorreccion(actorId, actorCorreo, r.getEmpleado().getUsuario().getId(),
-                "Ajuste de " + signo + horas + " h en jornada #" + r.getId() + ". Motivo: " + motivo.strip());
-    }
-
     @Transactional
     public void anular(Long registroId, String motivo, Long actorId, String actorCorreo) {
         RegistroTiempo r = cargar(registroId);
