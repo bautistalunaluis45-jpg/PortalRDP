@@ -101,8 +101,10 @@
       </thead>
       <tbody>
         <tr th:each="f : ${nomina.filas()}" class="border-b border-outline-variant last:border-0">
-          <td class="px-space-lg py-space-md">
-            <a th:href="@{/web/admin/nomina/empleado/{id}(id=${f.empleadoId()},fecha=${nomina.inicioIso()})}" class="font-body-md text-on-surface font-medium hover:text-primary" th:text="${f.nombre()}">Nombre</a>
+          <td class="px-space-lg py-space-md" th:with="est=${estados.get(f.empleadoId())}">
+            <a th:href="@{/web/admin/nomina/empleado/{id}/periodo(id=${f.empleadoId()},fecha=${nomina.inicioIso()})}" class="font-body-md text-on-surface font-medium hover:text-primary" th:text="${f.nombre()}">Nombre</a>
+            <span th:if="${est != null and est.pagado()}" class="ml-space-xs inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[10px] font-semibold">Pagada</span>
+            <span th:if="${est != null and est.verificado() and !est.pagado()}" class="ml-space-xs inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-semibold">Verificada</span>
           </td>
           <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${f.horasTexto()}">0m</td>
           <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.dias()}">0</td>

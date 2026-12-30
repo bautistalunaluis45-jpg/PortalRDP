@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Nómina del empleado', 'nomina', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-4xl w-full mx-auto flex flex-col gap-space-lg">
+
+  <a th:href="@{/web/admin/nomina(fecha=${periodoInicioIso})}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a Nómina
+  </a>
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Cabecera -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">payments</span><span>Nómina</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight" th:text="${vista.nombre()}">Empleado</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">
+      <span th:text="${vista.departamento()}">Depto</span> · Periodo <span th:text="${vista.periodoTexto()}">—</span>
+    </p>
+  </div>
+
+  <!-- Resumen de pago + checks -->
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter">
+    <!-- Pago -->
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl flex flex-col gap-space-md">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+        <span class="material-symbols-outlined text-primary text-xl">request_quote</span>Pago del periodo
+      </h2>
+      <div th:if="${pago == null}" class="font-body-md text-on-surface-variant">Este empleado no tiene actividad ni tarifa en este periodo.</div>
+      <div th:unless="${pago == null}" class="grid grid-cols-2 gap-gutter">
+        <div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Horas</span><span class="font-body-md text-on-surface" th:text="${pago.horasTexto()}">0 h</span></div>
+        <div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Días</span><span class="font-body-md text-on-surface" th:text="${pago.dias()}">0</span></div>
+        <div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Tipo</span><span class="font-body-md text-on-surface" th:text="${pago.tipoTarifaTexto()}">—</span></div>
+        <div class="flex flex-col">
+          <span class="font-label-sm text-label-sm text-on-surface-variant uppercase">Tarifa</span>
+          <span th:if="${pago.sinTarifa()}" class="font-body-md text-error">Sin tarifa</span>
+          <span th:unless="${pago.sinTarifa()}" class="font-body-md text-on-surface" th:text="${pago.tarifaTexto()}">$0</span>
+        </div>
+        <div class="col-span-2 flex items-center justify-between border-t border-outline-variant pt-space-sm mt-space-xs">
+          <span class="font-label-md text-label-md text-on-surface-variant uppercase">Total</span>
+          <span class="font-headline-md text-headline-md text-primary font-semibold" th:text="${pago.pagoTexto()}">$0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verificación y pago (flujo del encargado) -->
+    <div class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl flex flex-col gap-space-md">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+        <span class="material-symbols-outlined text-primary text-xl">fact_check</span>Revisión
+      </h2>
+
+      <!-- Verificado -->
+      <div class="flex items-center justify-between gap-space-md">
+        <div class="flex flex-col">
+          <span class="font-body-md font-semibold text-on-surface">Verificado</span>
+          <span th:if="${estado.verificado()}" class="font-label-sm text-label-sm text-on-surface-variant" th:text="|el ${estado.verificadoTexto()}|">el …</span>
+          <span th:unless="${estado.verificado()}" class="font-label-sm text-label-sm text-on-surface-variant">Revisado y confirmado por el encargado.</span>
+        </div>
+        <form method="post" th:action="@{/web/admin/nomina/empleado/{id}/verificar(id=${vista.empleadoId()})}">
+          <input type="hidden" name="fecha" th:value="${periodoInicioIso}">
+          <input type="hidden" name="marcar" th:value="${estado.verificado()} ? 'false' : 'true'">
+          <button type="submit" th:classappend="${estado.verificado()} ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container-high text-on-surface'"
+                  class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-lg font-label-md text-label-md font-semibold hover:brightness-105">
+            <span class="material-symbols-outlined text-[18px]" th:text="${estado.verificado()} ? 'check_circle' : 'radio_button_unchecked'">check</span>
+            <span th:text="${estado.verificado()} ? 'Verificada' : 'Marcar verificada'">Marcar</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- Pagado -->
+      <div class="flex items-center justify-between gap-space-md border-t border-outline-variant pt-space-md">
+        <div class="flex flex-col">
+          <span class="font-body-md font-semibold text-on-surface">Pago realizado</span>
+          <span th:if="${estado.pagado()}" class="font-label-sm text-label-sm text-on-surface-variant" th:text="|el ${estado.pagadoTexto()}|">el …</span>
+          <span th:unless="${estado.pagado()}" class="font-label-sm text-label-sm text-on-surface-variant">Requiere estar verificada primero.</span>
+        </div>
+        <form th:if="${estado.verificado()}" method="post" th:action="@{/web/admin/nomina/empleado/{id}/pagar(id=${vista.empleadoId()})}">
+          <input type="hidden" name="fecha" th:value="${periodoInicioIso}">
+          <input type="hidden" name="marcar" th:value="${estado.pagado()} ? 'false' : 'true'">
+          <button type="submit" th:classappend="${estado.pagado()} ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container-high text-on-surface'"
+                  class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-lg font-label-md text-label-md font-semibold hover:brightness-105">
+            <span class="material-symbols-outlined text-[18px]" th:text="${estado.pagado()} ? 'paid' : 'radio_button_unchecked'">paid</span>
+            <span th:text="${estado.pagado()} ? 'Pagada' : 'Marcar pagada'">Marcar</span>
+          </button>
+        </form>
+        <button th:unless="${estado.verificado()}" type="button" disabled
+                class="inline-flex items-center gap-space-xs px-space-md py-space-sm rounded-lg bg-surface-container text-on-surface-variant/50 font-label-md text-label-md font-semibold cursor-not-allowed">
+          <span class="material-symbols-outlined text-[18px]">lock</span>Marcar pagada
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Jornadas del periodo -->
+  <div class="flex flex-col gap-space-md">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-space-xs">
+      <span class="material-symbols-outlined text-secondary text-xl">calendar_month</span>Jornadas del periodo
+      <span class="font-label-sm text-label-sm text-on-surface-variant font-normal">· total <span th:text="${vista.totalHorasTexto()}">0 h</span></span>
+    </h2>
+    <p th:if="${#lists.isEmpty(vista.dias())}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+      Sin jornadas en este periodo.
+    </p>
+    <div th:each="d : ${vista.dias()}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
+      <div class="flex items-center justify-between px-space-lg py-space-md bg-surface-container-high">
+        <div class="flex items-baseline gap-space-sm">
+          <span class="font-headline-sm text-headline-sm text-on-surface" th:text="${d.diaSemana()}">Lunes</span>
+          <span class="font-label-sm text-label-sm text-on-surface-variant" th:text="${d.fechaTexto()}">01/01/2026</span>
+        </div>
+        <span class="font-headline-sm text-headline-sm text-on-surface font-semibold" th:text="${d.totalTexto()}">0 h</span>
+      </div>
+      <div th:each="j : ${d.jornadas()}" class="flex items-center justify-between px-space-lg py-space-md border-b border-outline-variant last:border-0"
+           th:classappend="${j.anulado()} ? 'opacity-50' : ''">
+        <div class="flex items-center gap-gutter-lg">
+          <span class="font-body-md font-semibold text-tertiary" th:text="${j.entradaTexto()}">09:00</span>
+          <span class="font-body-md font-semibold text-error" th:text="${j.salidaTexto()}">—</span>
+          <span th:switch="${j.estado()}" class="inline-flex items-center px-space-sm py-0.5 rounded-full text-[11px] font-semibold"
+                th:classappend="${j.estado() == 'ANULADA'} ? 'bg-error-container text-on-error-container' : (${j.estado() == 'ABIERTA'} ? 'bg-tertiary-container text-on-tertiary-container' : 'bg-surface-container-high text-on-surface-variant')">
+            <span th:case="'ANULADA'">Anulada</span>
+            <span th:case="'ABIERTA'">Abierta</span>
+            <span th:case="*">Cerrada</span>
+          </span>
+        </div>
+        <div class="flex items-center gap-space-md">
+          <span class="font-body-md text-on-surface font-semibold" th:text="${j.duracionTexto()}">—</span>
+          <a th:href="@{/web/admin/asistencia/registro/{id}(id=${j.id()})}"
+             class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+            <span class="material-symbols-outlined text-[16px]">edit</span>Editar
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

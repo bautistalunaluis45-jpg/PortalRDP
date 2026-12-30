@@ -21,7 +21,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.agentesocial.portalrdp.dominio.TipoTarifa;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.seguridad.PrincipalPortal;
+import com.agentesocial.portalrdp.servicio.AsistenciaAdminService;
+import com.agentesocial.portalrdp.servicio.FilaNominaVista;
 import com.agentesocial.portalrdp.servicio.NominaService;
+import com.agentesocial.portalrdp.servicio.PeriodoNomina;
+import com.agentesocial.portalrdp.servicio.VerificacionNominaService;
 
 /** Nómina (fase E): periodos, cálculo, cierre y tarifas. Requiere ROLE_ADMIN. */
 @Controller
@@ -29,10 +33,17 @@ import com.agentesocial.portalrdp.servicio.NominaService;
 public class AdminNominaController {
 
     private final NominaService nominaService;
+    private final AsistenciaAdminService asistenciaAdminService;
+    private final VerificacionNominaService verificacionService;
     private final Clock reloj;
 
-    public AdminNominaController(NominaService nominaService, Clock reloj) {
+    public AdminNominaController(NominaService nominaService,
+                                 AsistenciaAdminService asistenciaAdminService,
+                                 VerificacionNominaService verificacionService,
+                                 Clock reloj) {
         this.nominaService = nominaService;
+        this.asistenciaAdminService = asistenciaAdminService;
+        this.verificacionService = verificacionService;
         this.reloj = reloj;
     }
 
@@ -40,8 +51,63 @@ public class AdminNominaController {
     public String nomina(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
                          Model model) {
         LocalDate f = fecha != null ? fecha : LocalDate.now(reloj);
+        PeriodoNomina periodo = nominaService.periodoDe(f);
         model.addAttribute("nomina", nominaService.calcular(f));
+        model.addAttribute("estados", verificacionService.estadosDePeriodo(periodo.inicio()));
         return "web/admin/nomina";
+    }
+
+    /** Detalle de nómina de un empleado en un periodo: pago, jornadas y checks de verificado/pagado. */
+    @GetMapping("/empleado/{id}/periodo")
+    public String detallePeriodo(@PathVariable Long id,
+                                 @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                                 Model model) {
+        PeriodoNomina periodo = nominaService.periodoDe(fecha);
+        FilaNominaVista pago = null;
+        for (FilaNominaVista f : nominaService.calcular(fecha).filas()) {
+            if (f.empleadoId().equals(id)) {
+                pago = f;
+                break;
+            }
+        }
+        model.addAttribute("pago", pago);
+        model.addAttribute("vista", asistenciaAdminService.empleadoAsistencia(id, fecha));
+        model.addAttribute("estado", verificacionService.estado(id, periodo.inicio()));
+        model.addAttribute("periodoInicioIso", periodo.inicio().toString());
+        model.addAttribute("cerrado", nominaService.calcular(fecha).cerrado());
+        return "web/admin/nomina-empleado";
+    }
+
+    @PostMapping("/empleado/{id}/verificar")
+    public String verificar(@PathVariable Long id,
+                            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                            @RequestParam(defaultValue = "true") boolean marcar,
+                            @AuthenticationPrincipal PrincipalPortal actor,
+                            RedirectAttributes flash) {
+        PeriodoNomina periodo = nominaService.periodoDe(fecha);
+        try {
+            verificacionService.verificar(id, periodo.inicio(), marcar, actor.getUsuarioId());
+            flash.addFlashAttribute("exito", marcar ? "Nómina verificada." : "Verificación retirada.");
+        } catch (ReglaNegocioException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/web/admin/nomina/empleado/" + id + "/periodo?fecha=" + periodo.inicio();
+    }
+
+    @PostMapping("/empleado/{id}/pagar")
+    public String pagar(@PathVariable Long id,
+                        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                        @RequestParam(defaultValue = "true") boolean marcar,
+                        @AuthenticationPrincipal PrincipalPortal actor,
+                        RedirectAttributes flash) {
+        PeriodoNomina periodo = nominaService.periodoDe(fecha);
+        try {
+            verificacionService.pagar(id, periodo.inicio(), marcar, actor.getUsuarioId());
+            flash.addFlashAttribute("exito", marcar ? "Marcada como pagada." : "Marca de pago retirada.");
+        } catch (ReglaNegocioException e) {
+            flash.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/web/admin/nomina/empleado/" + id + "/periodo?fecha=" + periodo.inicio();
     }
 
     @PostMapping("/cerrar")
