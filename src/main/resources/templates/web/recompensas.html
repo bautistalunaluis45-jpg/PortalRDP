@@ -35,20 +35,20 @@
     <!-- Progreso hacia el próximo crédito -->
     <div class="md:col-span-3 rounded-xl bg-surface-container-lowest shadow-sm p-margin-md flex flex-col gap-space-md">
       <div class="flex items-center justify-between">
-        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide">Progreso a la próxima hora</span>
-        <span class="font-label-md text-label-md text-on-surface-variant" th:if="${vista.activo()}">
+        <span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wide" th:text="${vista.acumula()} ? 'Progreso a la próxima hora' : 'Tu esquema'">Tu esquema</span>
+        <span class="font-label-md text-label-md text-on-surface-variant" th:if="${vista.acumula()}">
           <span class="font-semibold text-on-surface" th:text="${vista.progresoActualTexto()}">0.00 h</span> / <span th:text="${vista.progresoObjetivoTexto()}">40 h</span>
         </span>
       </div>
-      <div th:if="${vista.activo()}" class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden">
+      <div th:if="${vista.acumula()}" class="w-full h-3 rounded-full bg-surface-container-high overflow-hidden">
         <div class="h-full rounded-full bg-gradient-to-r from-primary to-primary-container transition-all"
              th:style="'width:' + ${vista.progresoPct()} + '%'"></div>
       </div>
-      <p th:if="${vista.activo()}" class="font-body-sm text-body-sm text-on-surface-variant">
+      <p th:if="${vista.acumula()}" class="font-body-sm text-body-sm text-on-surface-variant">
         Te faltan <span class="font-semibold text-on-surface" th:text="${vista.faltanTexto()}">0.00 h</span> trabajadas para ganar 1 h de vacaciones.
       </p>
-      <p th:unless="${vista.activo()}" class="font-body-sm text-body-sm text-on-surface-variant">
-        La acumulación de recompensas está desactivada por el administrador.
+      <p th:unless="${vista.acumula()}" class="font-body-sm text-body-sm text-on-surface-variant" th:text="${vista.reglaTexto()}">
+        Tu esquema de vacaciones.
       </p>
     </div>
   </div>

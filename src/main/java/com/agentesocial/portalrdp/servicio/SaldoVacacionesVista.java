@@ -10,6 +10,7 @@ public record SaldoVacacionesVista(
         String saldoTexto,
         long saldoCentesimas,
         boolean activo,
+        boolean acumula,
         String reglaTexto,
         String progresoActualTexto,
         String progresoObjetivoTexto,

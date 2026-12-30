@@ -41,7 +41,7 @@ public final class AutorizacionWeb {
                 // nómina abarcan toda la empresa), así que el nivel de departamento no aplica.
                 .requestMatchers("/web/admin/asistencia/**", "/web/admin/reportes/**",
                         "/web/admin/ubicacion/**", "/web/admin/nomina/**",
-                        "/web/admin/recompensas/**").hasAuthority(OTC_GLO)
+                        "/web/admin/recompensas/**", "/web/admin/reglas/**").hasAuthority(OTC_GLO)
                 // Finanzas (costos, analítica de mano de obra): solo admin GLOBAL.
                 .requestMatchers("/web/finanzas/**").hasAnyAuthority(FIN_GLO, PORTAL_DEP, PORTAL_GLO)
                 // Suscripciones: credenciales propias y revelado, accesibles al empleado con concesión.

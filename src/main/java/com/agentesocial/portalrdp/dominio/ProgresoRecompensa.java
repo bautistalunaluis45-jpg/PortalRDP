@@ -35,6 +35,10 @@ public class ProgresoRecompensa {
     @Column(name = "creditos_otorgados", nullable = false)
     private long creditosOtorgados;
 
+    /** Último año cuya asignación fija ya se otorgó (idempotencia del grant anual). */
+    @Column(name = "ultimo_anio_asignado")
+    private Integer ultimoAnioAsignado;
+
     @Column(name = "actualizado_en", nullable = false)
     private Instant actualizadoEn;
 
@@ -67,5 +71,13 @@ public class ProgresoRecompensa {
 
     public void setCreditosOtorgados(long creditosOtorgados) {
         this.creditosOtorgados = creditosOtorgados;
+    }
+
+    public Integer getUltimoAnioAsignado() {
+        return ultimoAnioAsignado;
+    }
+
+    public void setUltimoAnioAsignado(Integer ultimoAnioAsignado) {
+        this.ultimoAnioAsignado = ultimoAnioAsignado;
     }
 }

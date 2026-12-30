@@ -52,22 +52,32 @@
 
   <!-- Saldos por empleado -->
   <div class="flex flex-col gap-space-md">
-    <div class="flex items-center gap-space-sm">
-      <span class="material-symbols-outlined text-secondary text-xl">groups</span>
-      <h2 class="font-headline-sm text-headline-sm text-on-surface">Saldos del equipo</h2>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-space-sm">
+      <div class="flex items-center gap-space-sm flex-1">
+        <span class="material-symbols-outlined text-secondary text-xl">groups</span>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface">Saldos del equipo</h2>
+      </div>
+      <div class="flex items-center gap-space-sm">
+        <input id="buscar-vac" type="text" placeholder="Buscar persona…" oninput="filtrarVac()"
+               class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface w-48">
+        <select id="filtro-depto-vac" onchange="filtrarVac()" class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+          <option value="">Todos los deptos</option>
+        </select>
+      </div>
     </div>
     <p th:if="${#lists.isEmpty(saldos)}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
       No hay empleados con perfil todavía.
     </p>
     <div th:unless="${#lists.isEmpty(saldos)}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-hidden">
-      <div th:each="s : ${saldos}" class="flex flex-col md:flex-row md:items-center justify-between gap-space-md px-space-lg py-space-md border-b border-outline-variant last:border-0">
+      <div th:each="s : ${saldos}" class="persona-vac flex flex-col md:flex-row md:items-center justify-between gap-space-md px-space-lg py-space-md border-b border-outline-variant last:border-0"
+           th:attr="data-nombre=${s.nombre()},data-depto=${s.departamento()}">
         <div class="flex items-center gap-gutter-lg min-w-0">
           <div class="w-9 h-9 rounded-full bg-primary flex items-center justify-center shrink-0">
             <span class="material-symbols-outlined text-on-primary text-[18px]">person</span>
           </div>
           <div class="flex flex-col leading-tight min-w-0">
             <span class="font-body-md font-semibold text-on-surface truncate" th:text="${s.nombre()}">Empleado</span>
-            <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="${s.departamento()}">Departamento</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant truncate" th:text="|${s.departamento()} · ${s.esquemaTexto()}|">Departamento</span>
           </div>
         </div>
         <div class="flex items-center gap-gutter-lg">
@@ -98,6 +108,30 @@
       </div>
     </div>
   </div>
+
+  <script th:inline="none">
+    (function () {
+      var sel = document.getElementById('filtro-depto-vac');
+      if (!sel) return;
+      var deptos = new Set();
+      document.querySelectorAll('.persona-vac').forEach(function (p) {
+        var d = p.getAttribute('data-depto'); if (d && d !== '—') deptos.add(d);
+      });
+      Array.from(deptos).sort().forEach(function (d) {
+        var o = document.createElement('option'); o.value = d; o.textContent = d; sel.appendChild(o);
+      });
+    })();
+    function filtrarVac() {
+      var q = (document.getElementById('buscar-vac').value || '').toLowerCase().trim();
+      var depto = document.getElementById('filtro-depto-vac').value;
+      document.querySelectorAll('.persona-vac').forEach(function (p) {
+        var nombre = (p.getAttribute('data-nombre') || '').toLowerCase();
+        var d = p.getAttribute('data-depto') || '';
+        var ok = (!q || nombre.indexOf(q) >= 0) && (!depto || d === depto);
+        p.style.display = ok ? '' : 'none';
+      });
+    }
+  </script>
 
 </div>
 </body>

@@ -20,8 +20,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import com.agentesocial.portalrdp.dominio.AmbitoRegla;
 import com.agentesocial.portalrdp.dominio.ConfiguracionRecompensa;
 import com.agentesocial.portalrdp.dominio.Departamento;
+import com.agentesocial.portalrdp.dominio.EsquemaVacaciones;
+import com.agentesocial.portalrdp.dominio.ReglaVacaciones;
 import com.agentesocial.portalrdp.dominio.Empleado;
 import com.agentesocial.portalrdp.dominio.MovimientoVacaciones;
 import com.agentesocial.portalrdp.dominio.ProgresoRecompensa;
@@ -32,6 +35,7 @@ import com.agentesocial.portalrdp.repositorio.EmpleadoRepository;
 import com.agentesocial.portalrdp.repositorio.MovimientoVacacionesRepository;
 import com.agentesocial.portalrdp.repositorio.ProgresoRecompensaRepository;
 import com.agentesocial.portalrdp.repositorio.RegistroTiempoRepository;
+import com.agentesocial.portalrdp.repositorio.ReglaVacacionesRepository;
 
 @ExtendWith(MockitoExtension.class)
 class RecompensaServiceTest {
@@ -45,6 +49,7 @@ class RecompensaServiceTest {
     @Mock private ConfiguracionRecompensaRepository configRepository;
     @Mock private ProgresoRecompensaRepository progresoRepository;
     @Mock private MovimientoVacacionesRepository movimientoRepository;
+    @Mock private ReglaVacacionesRepository reglaRepository;
 
     private RecompensaService servicio;
     private Empleado empleado;
@@ -52,7 +57,7 @@ class RecompensaServiceTest {
     @BeforeEach
     void preparar() {
         servicio = new RecompensaService(empleadoService, empleadoRepository, registroRepository,
-                configRepository, progresoRepository, movimientoRepository,
+                configRepository, progresoRepository, movimientoRepository, reglaRepository,
                 Clock.fixed(AHORA, ZoneOffset.UTC));
 
         Departamento dep = new Departamento("Soporte", "SOP", null);
@@ -113,6 +118,8 @@ class RecompensaServiceTest {
         // (todas anuladas) → 0 créditos debidos, pero ya se habían otorgado 2.
         when(registroRepository.findByEmpleado_IdAndSalidaEnIsNotNullAndAnuladoEnIsNull(7L))
                 .thenReturn(java.util.List.of());
+        when(reglaRepository.findByAmbitoAndReferenciaId(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(Optional.empty());
         when(configRepository.findById(ConfiguracionRecompensa.ID))
                 .thenReturn(Optional.of(new ConfiguracionRecompensa(4000)));
         ProgresoRecompensa progreso = new ProgresoRecompensa(empleado);
@@ -134,6 +141,8 @@ class RecompensaServiceTest {
     void recalcularNoRetiraSiElCreditoYaSeGasto() {
         when(registroRepository.findByEmpleado_IdAndSalidaEnIsNotNullAndAnuladoEnIsNull(7L))
                 .thenReturn(java.util.List.of());
+        when(reglaRepository.findByAmbitoAndReferenciaId(org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any())).thenReturn(Optional.empty());
         when(configRepository.findById(ConfiguracionRecompensa.ID))
                 .thenReturn(Optional.of(new ConfiguracionRecompensa(4000)));
         ProgresoRecompensa progreso = new ProgresoRecompensa(empleado);
@@ -145,5 +154,64 @@ class RecompensaServiceTest {
 
         verify(movimientoRepository, never()).save(org.mockito.ArgumentMatchers.any());
         assertThat(progreso.getCreditosOtorgados()).isEqualTo(2); // la marca de agua no baja
+    }
+
+    // --- Reglas de vacaciones (resolución y asignación fija) ---
+
+    @Test
+    void reglaEfectivaUsuarioGanaSobreDeptoYGlobal() {
+        ReglaVacaciones rUsuario = new ReglaVacaciones(AmbitoRegla.USUARIO, 1L);
+        rUsuario.comoAsignacionFija(6, 99L);
+        when(reglaRepository.findByAmbitoAndReferenciaId(AmbitoRegla.USUARIO, 1L)).thenReturn(Optional.of(rUsuario));
+
+        RecompensaService.ReglaEfectiva e = servicio.reglaEfectiva(empleado);
+
+        assertThat(e.esquema()).isEqualTo(EsquemaVacaciones.ASIGNACION_FIJA);
+        assertThat(e.diasPorAnio()).isEqualTo(6);
+    }
+
+    @Test
+    void reglaEfectivaCaeAlDepartamentoSiNoHayOverrideDeUsuario() {
+        when(reglaRepository.findByAmbitoAndReferenciaId(AmbitoRegla.USUARIO, 1L)).thenReturn(Optional.empty());
+        ReglaVacaciones rDepto = new ReglaVacaciones(AmbitoRegla.DEPARTAMENTO, 10L);
+        rDepto.comoAcumulacion(2000, 99L);
+        when(reglaRepository.findByAmbitoAndReferenciaId(AmbitoRegla.DEPARTAMENTO, 10L)).thenReturn(Optional.of(rDepto));
+
+        RecompensaService.ReglaEfectiva e = servicio.reglaEfectiva(empleado);
+
+        assertThat(e.esquema()).isEqualTo(EsquemaVacaciones.ACUMULACION);
+        assertThat(e.centesimasPorCredito()).isEqualTo(2000);
+    }
+
+    @Test
+    void asignacionFijaOtorgaLaBolsaDelAnioYMarcaElAnio() {
+        ReglaVacaciones rUsuario = new ReglaVacaciones(AmbitoRegla.USUARIO, 1L);
+        rUsuario.comoAsignacionFija(6, 99L);
+        when(reglaRepository.findByAmbitoAndReferenciaId(AmbitoRegla.USUARIO, 1L)).thenReturn(Optional.of(rUsuario));
+        ProgresoRecompensa progreso = new ProgresoRecompensa(empleado); // ultimoAnioAsignado null
+        when(progresoRepository.findByEmpleado_Id(7L)).thenReturn(Optional.of(progreso));
+        when(movimientoRepository.saldoCentesimas(7L)).thenReturn(0L);
+
+        servicio.recalcular(empleado);
+
+        ArgumentCaptor<MovimientoVacaciones> captor = ArgumentCaptor.forClass(MovimientoVacaciones.class);
+        verify(movimientoRepository).save(captor.capture());
+        // 6 días × 8 h × 100 centésimas = 4800.
+        assertThat(captor.getValue().getCentesimas()).isEqualTo(4800);
+        assertThat(progreso.getUltimoAnioAsignado()).isEqualTo(2026);
+    }
+
+    @Test
+    void asignacionFijaNoVuelveAOtorgarEnElMismoAnio() {
+        ReglaVacaciones rUsuario = new ReglaVacaciones(AmbitoRegla.USUARIO, 1L);
+        rUsuario.comoAsignacionFija(6, 99L);
+        when(reglaRepository.findByAmbitoAndReferenciaId(AmbitoRegla.USUARIO, 1L)).thenReturn(Optional.of(rUsuario));
+        ProgresoRecompensa progreso = new ProgresoRecompensa(empleado);
+        progreso.setUltimoAnioAsignado(2026); // ya otorgado este año
+        when(progresoRepository.findByEmpleado_Id(7L)).thenReturn(Optional.of(progreso));
+
+        servicio.recalcular(empleado);
+
+        verify(movimientoRepository, never()).save(org.mockito.ArgumentMatchers.any());
     }
 }

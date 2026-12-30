@@ -15,17 +15,21 @@ import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.agentesocial.portalrdp.dominio.AmbitoRegla;
 import com.agentesocial.portalrdp.dominio.ConfiguracionRecompensa;
 import com.agentesocial.portalrdp.dominio.Empleado;
+import com.agentesocial.portalrdp.dominio.EsquemaVacaciones;
 import com.agentesocial.portalrdp.dominio.MovimientoVacaciones;
 import com.agentesocial.portalrdp.dominio.ProgresoRecompensa;
 import com.agentesocial.portalrdp.dominio.RegistroTiempo;
+import com.agentesocial.portalrdp.dominio.ReglaVacaciones;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.repositorio.ConfiguracionRecompensaRepository;
 import com.agentesocial.portalrdp.repositorio.EmpleadoRepository;
 import com.agentesocial.portalrdp.repositorio.MovimientoVacacionesRepository;
 import com.agentesocial.portalrdp.repositorio.ProgresoRecompensaRepository;
 import com.agentesocial.portalrdp.repositorio.RegistroTiempoRepository;
+import com.agentesocial.portalrdp.repositorio.ReglaVacacionesRepository;
 
 /**
  * Sistema de recompensas de OnTheClock: cada N horas trabajadas se regala 1 hora
@@ -43,6 +47,16 @@ public class RecompensaService {
     /** Centesimas que concede 1 credito = 1 hora de vacaciones. */
     private static final int CENTESIMAS_POR_CREDITO = 100;
 
+    /** Conversión global de la asignación fija: 1 día de vacaciones = 8 horas. */
+    private static final int HORAS_POR_DIA = 8;
+
+    /** Regla de vacaciones efectiva para un empleado (ya resuelta la precedencia). */
+    public record ReglaEfectiva(EsquemaVacaciones esquema, int centesimasPorCredito, int diasPorAnio, boolean activo) {
+        boolean esAsignacionFija() {
+            return esquema == EsquemaVacaciones.ASIGNACION_FIJA;
+        }
+    }
+
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter FECHA_HORA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
@@ -52,6 +66,7 @@ public class RecompensaService {
     private final ConfiguracionRecompensaRepository configRepository;
     private final ProgresoRecompensaRepository progresoRepository;
     private final MovimientoVacacionesRepository movimientoRepository;
+    private final ReglaVacacionesRepository reglaRepository;
     private final Clock reloj;
 
     public RecompensaService(EmpleadoService empleadoService,
@@ -60,6 +75,7 @@ public class RecompensaService {
                              ConfiguracionRecompensaRepository configRepository,
                              ProgresoRecompensaRepository progresoRepository,
                              MovimientoVacacionesRepository movimientoRepository,
+                             ReglaVacacionesRepository reglaRepository,
                              Clock reloj) {
         this.empleadoService = empleadoService;
         this.empleadoRepository = empleadoRepository;
@@ -67,7 +83,39 @@ public class RecompensaService {
         this.configRepository = configRepository;
         this.progresoRepository = progresoRepository;
         this.movimientoRepository = movimientoRepository;
+        this.reglaRepository = reglaRepository;
         this.reloj = reloj;
+    }
+
+    /**
+     * Resuelve la regla de vacaciones efectiva de un empleado con precedencia
+     * usuario &gt; departamento &gt; global (recompensa_config).
+     */
+    @Transactional(readOnly = true)
+    public ReglaEfectiva reglaEfectiva(Empleado empleado) {
+        Long usuarioId = empleado.getUsuario().getId();
+        var porUsuario = reglaRepository.findByAmbitoAndReferenciaId(AmbitoRegla.USUARIO, usuarioId);
+        if (porUsuario.isPresent()) {
+            return aEfectiva(porUsuario.get());
+        }
+        if (empleado.getUsuario().getDepartamento() != null) {
+            Long deptoId = empleado.getUsuario().getDepartamento().getId();
+            var porDepto = reglaRepository.findByAmbitoAndReferenciaId(AmbitoRegla.DEPARTAMENTO, deptoId);
+            if (porDepto.isPresent()) {
+                return aEfectiva(porDepto.get());
+            }
+        }
+        ConfiguracionRecompensa cfg = config();
+        return new ReglaEfectiva(EsquemaVacaciones.ACUMULACION, cfg.getCentesimasPorCredito(), 0, cfg.isActivo());
+    }
+
+    private static ReglaEfectiva aEfectiva(ReglaVacaciones r) {
+        if (r.getEsquema() == EsquemaVacaciones.ASIGNACION_FIJA) {
+            return new ReglaEfectiva(EsquemaVacaciones.ASIGNACION_FIJA, 0,
+                    r.getDiasPorAnio() != null ? r.getDiasPorAnio() : 0, true);
+        }
+        return new ReglaEfectiva(EsquemaVacaciones.ACUMULACION,
+                r.getCentesimasPorCredito() != null ? r.getCentesimasPorCredito() : 0, 0, true);
     }
 
     // --- Acumulacion ---
@@ -81,12 +129,15 @@ public class RecompensaService {
     @Transactional
     public long recalcular(Empleado empleado) {
         empleadoRepository.bloquearPorId(empleado.getId()); // serializa con canje/ajuste del mismo empleado
+        ReglaEfectiva regla = reglaEfectiva(empleado);
+        if (regla.esAsignacionFija()) {
+            return recalcularAsignacionFija(empleado, regla);
+        }
         long totalCent = totalTrabajadoCentesimas(empleado.getId());
-        ConfiguracionRecompensa cfg = config();
-        if (!cfg.isActivo() || cfg.getCentesimasPorCredito() <= 0) {
+        if (!regla.activo() || regla.centesimasPorCredito() <= 0) {
             return totalCent;
         }
-        long creditosDebidos = totalCent / cfg.getCentesimasPorCredito();
+        long creditosDebidos = totalCent / regla.centesimasPorCredito();
         ProgresoRecompensa progreso = progresoRepository.findByEmpleado_Id(empleado.getId())
                 .orElseGet(() -> progresoRepository.save(new ProgresoRecompensa(empleado)));
         if (creditosDebidos > progreso.getCreditosOtorgados()) {
@@ -115,6 +166,31 @@ public class RecompensaService {
         return totalCent;
     }
 
+    /**
+     * Asignación fija: otorga N días × 8 h al año. Renovación el 1 de enero,
+     * use-it-or-lose-it: al entrar un año nuevo el saldo se reinicia exactamente a
+     * la bolsa del año (lo no usado del año anterior caduca). Idempotente por año.
+     */
+    private long recalcularAsignacionFija(Empleado empleado, ReglaEfectiva regla) {
+        int anio = LocalDate.ofInstant(reloj.instant(), ZoneId.of(empleado.getZonaHoraria())).getYear();
+        ProgresoRecompensa progreso = progresoRepository.findByEmpleado_Id(empleado.getId())
+                .orElseGet(() -> progresoRepository.save(new ProgresoRecompensa(empleado)));
+        Integer ultimo = progreso.getUltimoAnioAsignado();
+        if (ultimo == null || ultimo < anio) {
+            long bolsaCent = (long) regla.diasPorAnio() * HORAS_POR_DIA * CENTESIMAS_POR_CREDITO;
+            long saldo = movimientoRepository.saldoCentesimas(empleado.getId());
+            long delta = bolsaCent - saldo; // deja el saldo exactamente en la bolsa del año
+            if (delta != 0) {
+                movimientoRepository.save(MovimientoVacaciones.ajuste(empleado, (int) delta,
+                        "Asignación " + anio + ": " + regla.diasPorAnio() + " días ("
+                                + Horas.texto(bolsaCent) + ")", reloj.instant(), null));
+            }
+            progreso.setUltimoAnioAsignado(anio);
+            progresoRepository.save(progreso);
+        }
+        return 0;
+    }
+
     private long totalTrabajadoCentesimas(Long empleadoId) {
         long total = 0;
         for (RegistroTiempo r : registroRepository.findByEmpleado_IdAndSalidaEnIsNotNullAndAnuladoEnIsNull(empleadoId)) {
@@ -130,18 +206,25 @@ public class RecompensaService {
     public SaldoVacacionesVista saldo(Long usuarioId) {
         Empleado empleado = empleadoService.obtener(usuarioId);
         long totalCent = recalcular(empleado);
-        ConfiguracionRecompensa cfg = config();
+        ReglaEfectiva regla = reglaEfectiva(empleado);
         ZoneId zona = ZoneId.of(empleado.getZonaHoraria());
 
         long saldoCent = movimientoRepository.saldoCentesimas(empleado.getId());
 
+        boolean acumula = !regla.esAsignacionFija() && regla.activo() && regla.centesimasPorCredito() > 0;
+        boolean activo;
         String reglaTexto;
-        String progresoActual;
-        String progresoObjetivo;
-        int pct;
-        String faltan;
-        if (cfg.isActivo() && cfg.getCentesimasPorCredito() > 0) {
-            int meta = cfg.getCentesimasPorCredito();
+        String progresoActual = Horas.texto(0);
+        String progresoObjetivo = Horas.texto(0);
+        int pct = 0;
+        String faltan = Horas.texto(0);
+        if (regla.esAsignacionFija()) {
+            activo = true;
+            reglaTexto = "Tienes " + regla.diasPorAnio() + " días de vacaciones al año (1 día = "
+                    + HORAS_POR_DIA + " h). Se renueva el 1 de enero; lo no usado caduca.";
+        } else if (acumula) {
+            activo = true;
+            int meta = regla.centesimasPorCredito();
             long restoCent = totalCent % meta;
             reglaTexto = "Cada " + Horas.texto(meta) + " trabajadas ganas 1 h de vacaciones.";
             progresoActual = Horas.texto(restoCent);
@@ -149,11 +232,8 @@ public class RecompensaService {
             pct = (int) Math.min(100, Math.round(restoCent * 100.0 / meta));
             faltan = Horas.texto(meta - restoCent);
         } else {
+            activo = false;
             reglaTexto = "La acumulacion de recompensas esta desactivada.";
-            progresoActual = Horas.texto(0);
-            progresoObjetivo = Horas.texto(0);
-            pct = 0;
-            faltan = Horas.texto(0);
         }
 
         List<MovimientoVacacionesVista> movimientos = new ArrayList<>();
@@ -172,7 +252,7 @@ public class RecompensaService {
                     m.esCanje() && !m.estaAnulado()));
         }
 
-        return new SaldoVacacionesVista(Horas.texto(saldoCent), saldoCent, cfg.isActivo(),
+        return new SaldoVacacionesVista(Horas.texto(saldoCent), saldoCent, activo, acumula,
                 reglaTexto, progresoActual, progresoObjetivo, pct, faltan, movimientos);
     }
 
@@ -248,8 +328,14 @@ public class RecompensaService {
             long saldo = porEmpleado.getOrDefault(e.getId(), 0L);
             String depto = e.getUsuario().getDepartamento() != null
                     ? e.getUsuario().getDepartamento().getNombre() : "—";
+            ReglaEfectiva regla = reglaEfectiva(e);
+            String esquemaTexto = regla.esAsignacionFija()
+                    ? regla.diasPorAnio() + " días/año"
+                    : (regla.activo() && regla.centesimasPorCredito() > 0
+                        ? "1 h cada " + Horas.texto(regla.centesimasPorCredito())
+                        : "Sin acumulación");
             filas.add(new SaldoEmpleadoVista(e.getId(), e.getUsuario().getNombre(), depto,
-                    Horas.texto(saldo), saldo));
+                    esquemaTexto, Horas.texto(saldo), saldo));
         }
         return filas;
     }
