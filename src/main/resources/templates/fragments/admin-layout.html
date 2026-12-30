@@ -77,8 +77,8 @@
       </details>
 
       <!-- Grupo Gestión de equipo (administración de OnTheClock) -->
-      <details class="group" th:if="${usuario.puedeOnTheClockAdmin()}" th:open="${activo == 'supervision' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'recompensas-admin' or activo == 'reglas'}">
-        <summary th:class="${grp}" th:classappend="${activo == 'supervision' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'recompensas-admin' or activo == 'reglas'} ? 'text-on-surface font-semibold' : ${inact}">
+      <details class="group" th:if="${usuario.puedeOnTheClockAdmin()}" th:open="${activo == 'supervision' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'recompensas-admin' or activo == 'reglas' or activo == 'contactos'}">
+        <summary th:class="${grp}" th:classappend="${activo == 'supervision' or activo == 'reportes-admin' or activo == 'ubicacion' or activo == 'nomina' or activo == 'tarifas' or activo == 'recompensas-admin' or activo == 'reglas' or activo == 'contactos'} ? 'text-on-surface font-semibold' : ${inact}">
           <span class="flex items-center gap-space-md"><span class="material-symbols-outlined text-[20px]">supervisor_account</span><span class="font-body-md">Gestión de equipo</span></span>
           <span class="material-symbols-outlined text-[18px] transition-transform group-open:rotate-180">expand_more</span>
         </summary>
@@ -103,6 +103,9 @@
           </a>
           <a th:classappend="${activo == 'tarifas'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/nomina/tarifas}">
             <span class="material-symbols-outlined text-[20px]">sell</span><span class="font-body-md">Tarifas</span>
+          </a>
+          <a th:classappend="${activo == 'contactos'} ? ${act} : ${inact}" th:class="${base}" th:href="@{/web/admin/contactos}">
+            <span class="material-symbols-outlined text-[20px]">contacts</span><span class="font-body-md">Contactos</span>
           </a>
         </div>
       </details>

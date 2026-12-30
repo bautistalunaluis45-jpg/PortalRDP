@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Contactos', 'contactos', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-6xl w-full mx-auto flex flex-col gap-space-xl">
+
+  <!-- Avisos -->
+  <div th:if="${exito}" class="flex items-center gap-space-sm bg-tertiary-container text-on-tertiary-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">check_circle</span><span class="font-body-sm text-body-sm" th:text="${exito}">Listo</span>
+  </div>
+  <div th:if="${error}" class="flex items-center gap-space-sm bg-error-container text-on-error-container px-space-lg py-space-sm rounded-xl">
+    <span class="material-symbols-outlined text-[20px]">error</span><span class="font-body-sm text-body-sm" th:text="${error}">Error</span>
+  </div>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">contacts</span><span>OnTheClock</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Contactos</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Datos de contacto y pago de cada empleado. El número de cuenta se guarda cifrado.</p>
+  </div>
+
+  <!-- Buscador -->
+  <div class="flex items-center gap-space-sm">
+    <div class="relative">
+      <span class="material-symbols-outlined text-[18px] text-on-surface-variant absolute left-space-sm top-1/2 -translate-y-1/2">search</span>
+      <input id="buscar" type="text" placeholder="Buscar persona…" oninput="filtrar()"
+             class="pl-8 pr-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface w-64">
+    </div>
+  </div>
+
+  <p th:if="${#lists.isEmpty(filas)}" class="font-body-md text-on-surface-variant px-space-sm py-space-lg rounded-xl bg-surface-container-low">
+    No hay empleados.
+  </p>
+  <div th:unless="${#lists.isEmpty(filas)}" class="rounded-xl bg-surface-container-lowest shadow-sm overflow-x-auto">
+    <table class="w-full text-left border-collapse">
+      <thead>
+        <tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider border-b border-outline-variant">
+          <th class="px-space-lg py-space-md font-semibold">Empleado</th>
+          <th class="px-space-lg py-space-md font-semibold">Departamento</th>
+          <th class="px-space-lg py-space-md font-semibold">País</th>
+          <th class="px-space-lg py-space-md font-semibold">Cumpleaños</th>
+          <th class="px-space-lg py-space-md font-semibold">Cuenta</th>
+          <th class="px-space-lg py-space-md font-semibold text-right">Acciones</th>
+        </tr>
+      </thead>
+      <tbody id="lista">
+        <tr th:each="f : ${filas}" class="persona border-b border-outline-variant last:border-0" th:attr="data-nombre=${f.nombre()}">
+          <td class="px-space-lg py-space-md font-body-md text-on-surface font-medium" th:text="${f.nombre()}">Nombre</td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.departamento()}">Dpto</td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.pais()}">—</td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.cumpleanosTexto()}">—</td>
+          <td class="px-space-lg py-space-md">
+            <span th:if="${f.tieneCuenta()}" class="inline-flex items-center gap-space-xs text-tertiary font-label-sm text-label-sm font-semibold"><span class="material-symbols-outlined text-[16px]">check_circle</span>Registrada</span>
+            <span th:unless="${f.tieneCuenta()}" class="font-label-sm text-label-sm text-on-surface-variant">—</span>
+          </td>
+          <td class="px-space-lg py-space-md text-right">
+            <a th:href="@{/web/admin/contactos/{id}(id=${f.empleadoId()})}"
+               class="inline-flex items-center gap-space-xs px-space-md py-space-xs rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
+              <span class="material-symbols-outlined text-[16px]">edit</span>Editar
+            </a>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p id="sin" class="hidden font-body-md text-on-surface-variant px-space-lg py-space-lg">Sin coincidencias.</p>
+  </div>
+
+  <script th:inline="none">
+    function filtrar() {
+      var q = (document.getElementById('buscar').value || '').toLowerCase().trim();
+      var vis = 0;
+      document.querySelectorAll('.persona').forEach(function (p) {
+        var ok = !q || (p.getAttribute('data-nombre') || '').toLowerCase().indexOf(q) >= 0;
+        p.style.display = ok ? '' : 'none'; if (ok) vis++;
+      });
+      document.getElementById('sin').classList.toggle('hidden', vis > 0);
+    }
+  </script>
+
+</div>
+</body>
+</html>

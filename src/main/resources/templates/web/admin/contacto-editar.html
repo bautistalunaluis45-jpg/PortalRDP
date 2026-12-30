@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/admin-layout :: documento('Contacto', 'contactos', ~{::contenido})}">
+<body>
+<div th:fragment="contenido" class="max-w-3xl w-full mx-auto flex flex-col gap-space-lg">
+
+  <a th:href="@{/web/admin/contactos}" class="inline-flex items-center gap-space-xs text-primary font-label-md text-label-md font-semibold w-fit">
+    <span class="material-symbols-outlined text-[18px]">arrow_back</span>Volver a contactos
+  </a>
+
+  <!-- Encabezado -->
+  <div class="flex flex-col gap-space-xs">
+    <div class="flex items-center gap-space-xs text-primary font-label-sm text-label-sm tracking-wider uppercase">
+      <span class="material-symbols-outlined text-[18px]">contacts</span><span>Contactos</span>
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight" th:text="${detalle.nombre()}">Empleado</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant" th:text="${detalle.departamento()}">Departamento</p>
+  </div>
+
+  <form method="post" th:action="@{/web/admin/contactos/{id}(id=${detalle.empleadoId()})}"
+        class="rounded-xl bg-surface-container-lowest shadow-sm p-space-xl grid grid-cols-1 md:grid-cols-2 gap-gutter">
+    <label class="flex flex-col gap-space-xs">
+      <span class="font-label-md text-label-md text-on-surface-variant">Nombre (legal)</span>
+      <input type="text" name="nombreLegal" maxlength="120" th:value="${detalle.nombreLegal()}"
+             class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <label class="flex flex-col gap-space-xs">
+      <span class="font-label-md text-label-md text-on-surface-variant">Apellido</span>
+      <input type="text" name="apellido" maxlength="120" th:value="${detalle.apellido()}"
+             class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <label class="flex flex-col gap-space-xs">
+      <span class="font-label-md text-label-md text-on-surface-variant">País</span>
+      <input type="text" name="pais" maxlength="80" th:value="${detalle.pais()}"
+             class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <label class="flex flex-col gap-space-xs">
+      <span class="font-label-md text-label-md text-on-surface-variant">Cumpleaños</span>
+      <input type="date" name="cumpleanos" th:value="${detalle.cumpleanosIso()}"
+             class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <label class="flex flex-col gap-space-xs md:col-span-2">
+      <span class="font-label-md text-label-md text-on-surface-variant">Dirección</span>
+      <input type="text" name="direccion" maxlength="300" th:value="${detalle.direccion()}"
+             class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <label class="flex flex-col gap-space-xs md:col-span-2">
+      <span class="font-label-md text-label-md text-on-surface-variant">Número de cuenta
+        <span class="material-symbols-outlined text-[14px] align-middle text-tertiary" title="Se guarda cifrado">lock</span></span>
+      <input type="text" name="numeroCuenta" maxlength="120" th:value="${detalle.numeroCuenta()}" autocomplete="off"
+             class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface font-mono">
+      <span class="font-label-sm text-label-sm text-on-surface-variant">Se almacena cifrado; déjalo vacío para borrarlo.</span>
+    </label>
+    <label class="flex flex-col gap-space-xs md:col-span-2">
+      <span class="font-label-md text-label-md text-on-surface-variant">Información de pago</span>
+      <input type="text" name="infoPago" maxlength="300" th:value="${detalle.infoPago()}" placeholder="p. ej. banco, método, CLABE/SWIFT…"
+             class="px-space-md py-space-sm rounded-lg bg-surface-container border border-outline-variant text-on-surface">
+    </label>
+    <div class="md:col-span-2">
+      <button type="submit" class="inline-flex items-center gap-space-sm px-space-lg py-space-sm rounded-lg bg-primary-container text-on-primary font-label-md text-label-md font-semibold shadow-sm hover:bg-primary">
+        <span class="material-symbols-outlined text-[18px]">save</span>Guardar
+      </button>
+    </div>
+  </form>
+
+</div>
+</body>
+</html>
