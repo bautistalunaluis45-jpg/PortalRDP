@@ -142,6 +142,9 @@ public class AsistenciaAdminService {
                     Horas.texto(horasHoy.getOrDefault(e.getId(), 0L)),
                     ultima != null ? FECHA_HORA.format(ultima.atZone(zona)) : "—"));
         }
+        // Primero quienes están ponchados (trabajando ahora); dentro de cada grupo, por nombre.
+        filas.sort(Comparator.comparing((RosterFilaVista f) -> !f.fichado())
+                .thenComparing(RosterFilaVista::nombre));
         return filas;
     }
 
