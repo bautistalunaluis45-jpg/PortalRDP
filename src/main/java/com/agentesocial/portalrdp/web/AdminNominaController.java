@@ -22,6 +22,7 @@ import com.agentesocial.portalrdp.dominio.TipoTarifa;
 import com.agentesocial.portalrdp.excepcion.ReglaNegocioException;
 import com.agentesocial.portalrdp.seguridad.PrincipalPortal;
 import com.agentesocial.portalrdp.servicio.AsistenciaAdminService;
+import com.agentesocial.portalrdp.servicio.DepartamentoService;
 import com.agentesocial.portalrdp.servicio.FilaNominaVista;
 import com.agentesocial.portalrdp.servicio.NominaService;
 import com.agentesocial.portalrdp.servicio.PeriodoNomina;
@@ -35,25 +36,31 @@ public class AdminNominaController {
     private final NominaService nominaService;
     private final AsistenciaAdminService asistenciaAdminService;
     private final VerificacionNominaService verificacionService;
+    private final DepartamentoService departamentoService;
     private final Clock reloj;
 
     public AdminNominaController(NominaService nominaService,
                                  AsistenciaAdminService asistenciaAdminService,
                                  VerificacionNominaService verificacionService,
+                                 DepartamentoService departamentoService,
                                  Clock reloj) {
         this.nominaService = nominaService;
         this.asistenciaAdminService = asistenciaAdminService;
         this.verificacionService = verificacionService;
+        this.departamentoService = departamentoService;
         this.reloj = reloj;
     }
 
     @GetMapping
     public String nomina(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+                         @RequestParam(required = false) Long departamentoId,
                          Model model) {
         LocalDate f = fecha != null ? fecha : LocalDate.now(reloj);
         PeriodoNomina periodo = nominaService.periodoDe(f);
-        model.addAttribute("nomina", nominaService.calcular(f));
+        model.addAttribute("nomina", nominaService.calcular(f, departamentoId));
         model.addAttribute("estados", verificacionService.estadosDePeriodo(periodo.inicio()));
+        model.addAttribute("departamentos", departamentoService.listar());
+        model.addAttribute("filtroDepartamentoId", departamentoId);
         return "web/admin/nomina";
     }
 
@@ -125,9 +132,10 @@ public class AdminNominaController {
 
     @GetMapping("/export")
     public ResponseEntity<byte[]> exportar(
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha) {
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
+            @RequestParam(required = false) Long departamentoId) {
         LocalDate f = fecha != null ? fecha : LocalDate.now(reloj);
-        byte[] cuerpo = nominaService.exportarCsv(f).getBytes(StandardCharsets.UTF_8);
+        byte[] cuerpo = nominaService.exportarCsv(f, departamentoId).getBytes(StandardCharsets.UTF_8);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("text/csv; charset=UTF-8"));
         headers.setContentDispositionFormData("attachment", "nomina.csv");

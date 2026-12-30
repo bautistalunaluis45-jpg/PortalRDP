@@ -4,6 +4,8 @@ package com.agentesocial.portalrdp.servicio;
 public record FilaNominaVista(
         Long empleadoId,
         String nombre,
+        Long departamentoId,
+        String departamento,
         String horasTexto,
         String tipoTarifaTexto,
         String tarifaTexto,

@@ -24,7 +24,7 @@
   <!-- Navegación de periodo -->
   <div class="rounded-xl bg-surface-container-lowest shadow-sm p-space-lg flex flex-col md:flex-row md:items-center justify-between gap-space-md">
     <div class="flex items-center gap-space-md">
-      <a th:href="@{/web/admin/nomina(fecha=${nomina.anteriorIso()})}" class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+      <a th:href="@{/web/admin/nomina(fecha=${nomina.anteriorIso()},departamentoId=${filtroDepartamentoId})}" class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
         <span class="material-symbols-outlined text-[20px]">chevron_left</span>
       </a>
       <div class="flex flex-col">
@@ -35,7 +35,7 @@
           <span th:if="${nomina.cerrado()}" class="font-label-sm text-label-sm text-on-surface-variant" th:text="|el ${nomina.cerradoEnTexto()}|">cerrado en</span>
         </div>
       </div>
-      <a th:href="@{/web/admin/nomina(fecha=${nomina.siguienteIso()})}" class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
+      <a th:href="@{/web/admin/nomina(fecha=${nomina.siguienteIso()},departamentoId=${filtroDepartamentoId})}" class="w-9 h-9 rounded-lg bg-surface-container-high text-on-surface flex items-center justify-center hover:bg-surface-container-highest">
         <span class="material-symbols-outlined text-[20px]">chevron_right</span>
       </a>
     </div>
@@ -62,10 +62,21 @@
           <span class="material-symbols-outlined text-[18px]">lock</span>Cerrar periodo
         </button>
       </form>
-      <a th:href="@{/web/admin/nomina/export(fecha=${nomina.inicioIso()})}"
+      <a th:href="@{/web/admin/nomina/export(fecha=${nomina.inicioIso()},departamentoId=${filtroDepartamentoId})}"
          class="inline-flex items-center gap-space-xs px-space-lg py-space-sm rounded-lg bg-surface-container-high text-on-surface font-label-md text-label-md font-semibold hover:bg-surface-container-highest">
         <span class="material-symbols-outlined text-[18px]">download</span>Exportar CSV
       </a>
+      <!-- Filtro por departamento -->
+      <form method="get" th:action="@{/web/admin/nomina}" class="flex items-center gap-space-xs ml-auto">
+        <input type="hidden" name="fecha" th:value="${nomina.inicioIso()}">
+        <span class="material-symbols-outlined text-[18px] text-on-surface-variant">domain</span>
+        <select name="departamentoId" onchange="this.form.submit()"
+                class="px-space-md py-space-xs rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface">
+          <option value="">Todos los departamentos</option>
+          <option th:each="d : ${departamentos}" th:value="${d.id()}" th:text="${d.nombre()}"
+                  th:selected="${filtroDepartamentoId != null and filtroDepartamentoId == d.id()}">Depto</option>
+        </select>
+      </form>
     </div>
     <!-- Por qué no se puede cerrar aún -->
     <span th:if="${!nomina.cerrado() and !nomina.puedeCerrar() and nomina.jornadasAbiertas() > 0}"
@@ -92,6 +103,7 @@
       <thead>
         <tr class="text-on-surface-variant font-label-sm text-label-sm uppercase tracking-wider border-b border-outline-variant">
           <th class="px-space-lg py-space-md font-semibold">Empleado</th>
+          <th class="px-space-lg py-space-md font-semibold">Departamento</th>
           <th class="px-space-lg py-space-md font-semibold">Horas</th>
           <th class="px-space-lg py-space-md font-semibold">Días</th>
           <th class="px-space-lg py-space-md font-semibold">Tipo</th>
@@ -106,6 +118,7 @@
             <span th:if="${est != null and est.pagado()}" class="ml-space-xs inline-flex items-center px-space-sm py-0.5 rounded-full bg-tertiary-container text-on-tertiary-container text-[10px] font-semibold">Pagada</span>
             <span th:if="${est != null and est.verificado() and !est.pagado()}" class="ml-space-xs inline-flex items-center px-space-sm py-0.5 rounded-full bg-surface-container-high text-on-surface-variant text-[10px] font-semibold">Verificada</span>
           </td>
+          <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.departamento()}">—</td>
           <td class="px-space-lg py-space-md font-body-md text-on-surface" th:text="${f.horasTexto()}">0m</td>
           <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.dias()}">0</td>
           <td class="px-space-lg py-space-md font-body-md text-on-surface-variant" th:text="${f.tipoTarifaTexto()}">—</td>

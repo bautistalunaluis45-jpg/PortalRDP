@@ -80,6 +80,11 @@ public class NominaService {
 
     @Transactional(readOnly = true)
     public NominaVista calcular(LocalDate fecha) {
+        return calcular(fecha, null);
+    }
+
+    /** Nómina del periodo, opcionalmente filtrada a un departamento (null = todos). */
+    public NominaVista calcular(LocalDate fecha, Long departamentoId) {
         PeriodoNomina periodo = periodoDe(fecha);
         String moneda = propiedades.getMonedaPorDefecto();
         ZoneId zona = ZoneId.of(propiedades.getZonaHorariaPorDefecto());
@@ -102,6 +107,12 @@ public class NominaService {
         long totalPago = 0;
         long totalCent = 0;
         for (CalculoFila c : calculo) {
+            var depto = c.empleado.getUsuario().getDepartamento();
+            Long deptoId = depto != null ? depto.getId() : null;
+            // Filtro por departamento (null = todos).
+            if (departamentoId != null && !departamentoId.equals(deptoId)) {
+                continue;
+            }
             long pago = cerrado ? snapshot.getOrDefault(c.empleado.getId(), 0L) : c.pagoCentavos;
             // En periodos cerrados solo se muestran empleados con pago congelado o con actividad.
             if (cerrado && pago == 0 && c.centesimas == 0) {
@@ -112,6 +123,8 @@ public class NominaService {
             filas.add(new FilaNominaVista(
                     c.empleado.getId(),
                     c.empleado.getUsuario().getNombre(),
+                    deptoId,
+                    depto != null ? depto.getNombre() : "—",
                     Horas.texto(c.centesimas),
                     c.tarifa != null ? c.tarifa.getTipo().etiqueta() : "—",
                     c.tarifa != null ? moneda(c.tarifa.getMontoCentavos(), moneda) : "Sin tarifa",
@@ -254,10 +267,16 @@ public class NominaService {
 
     @Transactional(readOnly = true)
     public String exportarCsv(LocalDate fecha) {
-        NominaVista v = calcular(fecha);
-        StringBuilder sb = new StringBuilder("Empleado,Horas,Tipo,Tarifa,Dias,Pago (" + v.moneda() + ")\n");
+        return exportarCsv(fecha, null);
+    }
+
+    @Transactional(readOnly = true)
+    public String exportarCsv(LocalDate fecha, Long departamentoId) {
+        NominaVista v = calcular(fecha, departamentoId);
+        StringBuilder sb = new StringBuilder("Empleado,Departamento,Horas,Tipo,Tarifa,Dias,Pago (" + v.moneda() + ")\n");
         for (FilaNominaVista f : v.filas()) {
-            sb.append(csv(f.nombre())).append(',').append(csv(f.horasTexto())).append(',')
+            sb.append(csv(f.nombre())).append(',').append(csv(f.departamento())).append(',')
+                    .append(csv(f.horasTexto())).append(',')
                     .append(csv(f.tipoTarifaTexto())).append(',').append(csv(f.tarifaTexto())).append(',')
                     .append(f.dias()).append(',').append(csv(f.pagoTexto())).append('\n');
         }
