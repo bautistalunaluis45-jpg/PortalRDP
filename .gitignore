@@ -41,3 +41,6 @@ helper/**/obj/
 helper-publicado/
 agente/**/bin/
 agente/**/obj/
+
+# Ajustes locales del harness (no versionar)
+.claude/settings.local.json
